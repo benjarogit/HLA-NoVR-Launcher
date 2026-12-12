@@ -2,17 +2,41 @@ class_name Launcher
 extends Control
 
 
-signal launcher_helper_ready
 signal launcher_ready
 signal mod_ready_to_play
 signal file_dialog_installation_closed
 
 const CONFIG_PATH = "user://config.ini"
-const GAME_MENU_SCENE = preload("res://game_menu.tscn")
+const GAME_MENU_PATH = "res://game_menu.tscn"
 const ICON_MUTE = preload("res://icons/mute.svg")
 const ICON_VOLUME = preload("res://icons/volume.svg")
-const GITHUB_USER = "HLANoVR"
-const VALID_BRANCHES = ["main", "mods", "steam_deck", "next", "previous_release", "mods_previous_release", "steam_deck_previous_release"]
+const GITHUB_USER = "benjarogit"
+const VALID_BRANCHES = ["main", "steam_deck", "codex/develop"]
+var launcher_digest := ""
+var requested_branch := ""
+var archive_root := ""
+var install_thread := Thread.new()
+
+
+static func source_branch(value: String) -> String:
+	if value not in VALID_BRANCHES:
+		return ""
+	return "main" if value == "steam_deck" else value
+
+
+static func mod_file(path: String, root: String) -> String:
+	if not path.begins_with(root + "/game/") or path.ends_with("/"):
+		return ""
+	if path.contains("\\") or path.contains(":") or ".." in path.split("/"):
+		return ""
+	var relative := path.trim_prefix(root + "/")
+	if relative == "game/hlvr/gameinfo.gi":
+		return relative
+	for folder in ["game/hlvr/scripts/vscripts/", "game/hlvr/cfg/", "game/hlvr_addons/novr/", "game/novr/", "game/novr_viewmodels/"]:
+		if relative.begins_with(folder):
+			return relative
+	return ""
+
 
 @onready var config = ConfigFile.new()
 @onready var mod_branch: LineEdit = $Content/VBoxContainer2/LineEditModBranch
@@ -20,7 +44,6 @@ const VALID_BRANCHES = ["main", "mods", "steam_deck", "next", "previous_release"
 @onready var mute: Button = $Content/ButtonMute
 @onready var background_video: VideoStreamPlayer = $Content/VideoStreamPlayerBackground
 @onready var accept_dialog: AcceptDialog = $AcceptDialog
-@onready var http_request_launcher_helper: HTTPRequest = $HTTPRequestLauncherHelper
 @onready var http_request_launcher_version: HTTPRequest = $HTTPRequestLauncherVersion
 @onready var http_request_launcher: HTTPRequest = $HTTPRequestLauncher
 @onready var http_request_mod_version: HTTPRequest = $HTTPRequestModVersion
@@ -37,7 +60,7 @@ const VALID_BRANCHES = ["main", "mods", "steam_deck", "next", "previous_release"
 @onready var check_box_force_mod_reinstall: CheckBox = $Content/VBoxContainer2/CheckBoxForceModReinstall
 @onready var check_box_default_game_menu: CheckBox = $Content/VBoxContainer2/CheckBoxForceModReinstall/CheckBoxDefaultMenu
 
-var game_menu: GameMenu
+var game_menu
 var geometry: PackedStringArray
 var pid: int
 var installation_path: String
@@ -46,6 +69,11 @@ var mod_needs_install := false
 var mod_use_default_game_menu := false
 var launcher_helper_executable_name := "HLA-NoVR-Launcher-Helper.exe"
 var os_platform_unix := false
+
+
+func _exit_tree() -> void:
+	if install_thread.is_started():
+		install_thread.wait_to_finish()
 
 
 func _notification(what) -> void:
@@ -66,18 +94,8 @@ func _ready() -> void:
 	file_dialog_installation.canceled.connect(file_dialog_installation_closed.emit)
 
 	label_version.text = "v" + ProjectSettings.get_setting("application/config/version")
-	if not OS.get_cmdline_args().has("-debug"):
-		# Download launcher helper
-		var launcher_helper := "https://github.com/" + GITHUB_USER + "/HLA-NoVR-Launcher-Helper/releases/latest/download/HLA-NoVR-Launcher-Helper.zip"
-		if os_platform_unix:
-			launcher_helper = "https://github.com/" + GITHUB_USER + "/HLA-NoVR-Launcher-Helper/releases/latest/download/HLA-NoVR-Launcher-Helper-Linux.zip"
-		var error_helper = http_request_launcher_helper.request(launcher_helper)
-		if error_helper != OK:
-			accept_dialog.dialog_text = "An error (%s) occurred while creating the HTTP request." % error_helper
-			accept_dialog.show()
-			await check_for_helper()
-
-		await launcher_helper_ready
+	# The helper ships alongside the launcher. Never unpack executables from a moving ZIP.
+	launcher_helper_executable_name = OS.get_executable_path().get_base_dir().path_join(launcher_helper_executable_name.get_file())
 
 	launcher_ready.connect(func():
 		timer_download_progress_launcher.stop()
@@ -95,7 +113,7 @@ func _ready() -> void:
 			game_menu_launch_option = "-defaultmenu "
 		OS.shell_open("steam://run/546560// -novr +vr_enable_fake_vr 1 -condebug " + game_menu_launch_option + custom_launch_options.text + " -window")
 		if mod_use_default_game_menu == false:
-			game_menu = GAME_MENU_SCENE.instantiate()
+			game_menu = load(GAME_MENU_PATH).instantiate()
 			game_menu.launcher = self
 			add_child(game_menu)
 			game_menu.visible = true
@@ -112,7 +130,7 @@ func _ready() -> void:
 			get_tree().quit()
 	, CONNECT_ONE_SHOT)
 
-	if OS.get_cmdline_args().has("-debug"):
+	if OS.get_cmdline_args().has("-debug") or not FileAccess.file_exists(launcher_helper_executable_name):
 		launcher_ready.emit()
 	else:
 		# Request newest launcher version
@@ -187,29 +205,53 @@ func _thread_helper() -> void:
 
 func _thread_install_mod() -> void:
 	var reader := ZIPReader.new()
-	var err := reader.open("user://novr.zip")
-	if err != OK:
-		accept_dialog.dialog_text = "An error (%s) occurred while opening the mod files archive." % err
-		accept_dialog.show()
-		return PackedByteArray()
-	for path in reader.get_files():
-		var bytes := reader.read_file(path)
-		var target_path := installation_path + path.lstrip("HLA-NoVR-" + mod_branch.text)
-		if target_path.ends_with("/"):
-			DirAccess.make_dir_recursive_absolute(target_path)
+	var result := reader.open("user://community-novr.zip")
+	if result == OK:
+		if not reader.file_exists(archive_root + "/game/novr/pak01_dir.vpk") or not reader.file_exists(archive_root + "/game/hlvr/scripts/vscripts/version.lua"):
+			result = ERR_FILE_CORRUPT
 		else:
-			var file := FileAccess.open(target_path, FileAccess.WRITE)
-			file.store_buffer(bytes)
-	reader.close()
-	mod_ready_to_play.emit.call_deferred()
+			var paths := reader.get_files()
+			# Commit the version marker last so an interrupted update is retried.
+			var version := archive_root + "/game/hlvr/scripts/vscripts/version.lua"
+			paths.remove_at(paths.find(version))
+			paths.append(version)
+			for path in paths:
+				var relative := mod_file(path, archive_root)
+				if relative.is_empty():
+					continue
+				var target := installation_path.path_join(relative)
+				if relative.ends_with("/bindings.lua") and FileAccess.file_exists(target):
+					continue
+				result = DirAccess.make_dir_recursive_absolute(target.get_base_dir())
+				if result != OK:
+					break
+				var data := reader.read_file(path)
+				if data.is_empty():
+					result = ERR_FILE_CORRUPT
+					break
+				var file := FileAccess.open(target, FileAccess.WRITE)
+				if not file:
+					result = FileAccess.get_open_error()
+					break
+				file.store_buffer(data)
+				file.flush()
+				result = file.get_error()
+				file.close()
+				if result != OK:
+					break
+		reader.close()
+	_finish_install.call_deferred(result)
 
 
-func check_for_helper() -> void:
-	if FileAccess.file_exists(launcher_helper_executable_name):
-		launcher_helper_ready.emit()
+func _finish_install(result: int) -> void:
+	install_thread.wait_to_finish()
+	if result == OK:
+		mod_ready_to_play.emit()
 	else:
-		await accept_dialog.visibility_changed
-		get_tree().quit()
+		accept_dialog.dialog_text = "NoVR installation failed: " + error_string(result)
+		accept_dialog.show()
+		button_play.disabled = false
+		mod_branch.editable = true
 
 
 func setup_config() -> void:
@@ -220,6 +262,29 @@ func setup_config() -> void:
 		"Launcher",
 		"installation_path",
 		"C:/Program Files (x86)/Steam/steamapps/common/Half-Life Alyx"
+	)
+
+	if os_platform_unix and not verify_installation_path(installation_path):
+		for suffix in [".local/share/Steam", ".steam/steam", ".var/app/com.valvesoftware.Steam/data/Steam"]:
+			var candidate := OS.get_environment("HOME").path_join(suffix).path_join("steamapps/common/Half-Life Alyx")
+			if verify_installation_path(candidate):
+				installation_path = candidate
+				break
+
+	var languages := ["", "en", "de", "ru"]
+	var picker := OptionButton.new()
+	picker.position = Vector2(740, 16)
+	content.add_child(picker)
+	for language in ["System", "English", "Deutsch", "Русский"]:
+		picker.add_item(language)
+	var saved := languages.find(config.get_value("Launcher", "ui_language", ""))
+	picker.select(maxi(saved, 0))
+	if saved > 0:
+		TranslationServer.set_locale(languages[saved])
+	picker.item_selected.connect(func(index: int):
+		TranslationServer.set_locale(OS.get_locale() if index == 0 else languages[index])
+		config.set_value("Launcher", "ui_language", languages[index])
+		config.save(CONFIG_PATH)
 	)
 
 	# Mod Branch
@@ -309,19 +374,17 @@ func _on_button_play_pressed() -> void:
 		await file_dialog_installation_closed
 		background_video.paused = false
 	if not verify_installation_path(installation_path):
-		accept_dialog.dialog_text = "Invalid game installation."
+		accept_dialog.dialog_text = "Choose a Steam installation. For AnkerGames use Start without VR."
 		accept_dialog.show()
 		return
 
-	# Check for valid mod branch value
-	if not mod_branch.text in VALID_BRANCHES and not OS.get_cmdline_args().has("-debug"):
-		accept_dialog.dialog_text = "Invalid branch name. Please set Mod branch to 'main', 'mods', 'previous_release', 'mods_previous_release' or 'steam_deck'"
+	requested_branch = source_branch(mod_branch.text)
+	if requested_branch.is_empty():
+		accept_dialog.dialog_text = "Mod branch: main, steam_deck, codex/develop"
 		accept_dialog.show()
 		return
-
-	# Launch the game with the default menu
-	if check_box_default_game_menu.button_pressed or mod_branch.text == "steam_deck":
-		mod_use_default_game_menu = true
+	archive_root = "HLA-NoVR-" + requested_branch.replace("/", "-")
+	mod_use_default_game_menu = check_box_default_game_menu.button_pressed or mod_branch.text == "steam_deck" or not FileAccess.file_exists(launcher_helper_executable_name)
 
 	if OS.get_cmdline_args().has("-debug") and not check_box_force_mod_reinstall.button_pressed:
 		mod_ready_to_play.emit()
@@ -330,6 +393,7 @@ func _on_button_play_pressed() -> void:
 	# Get local mod version
 	var local_version := installation_path + "/game/hlvr/scripts/vscripts/version.lua"
 	var file = FileAccess.open(local_version, FileAccess.READ)
+	mod_needs_install = false
 	local_version_content = ""
 	if file == null or check_box_force_mod_reinstall.button_pressed:
 		mod_needs_install = true
@@ -337,7 +401,8 @@ func _on_button_play_pressed() -> void:
 		local_version_content = file.get_as_text()
 
 	# Request newest mod version
-	var newest_version := "https://raw.githubusercontent.com/" + GITHUB_USER + "/HLA-NoVR/" + mod_branch.text + "/game/hlvr/scripts/vscripts/version.lua"
+	var newest_version := "https://raw.githubusercontent.com/" + GITHUB_USER + "/HLA-NoVR/" + requested_branch + "/game/hlvr/scripts/vscripts/version.lua"
+	mod_branch.editable = false
 	var error = http_request_mod_version.request(newest_version)
 	if error != OK:
 		accept_dialog.dialog_text = "An error (%s) occurred while creating the HTTP request." % error
@@ -345,6 +410,8 @@ func _on_button_play_pressed() -> void:
 
 
 func verify_installation_path(dir: String) -> bool:
+	if FileAccess.file_exists(dir + "/game/.novr-files"):
+		return false
 	if FileAccess.file_exists(dir + "/game/hlvr/pak01_dir.vpk"):
 		return true
 	return false
@@ -359,99 +426,45 @@ func _on_button_mute_pressed() -> void:
 	background_video.volume = 0 if mute.button_pressed else 1
 
 
-func _on_http_request_launcher_helper_request_completed(result: int, response_code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
-	if result != HTTPRequest.RESULT_SUCCESS:
-		accept_dialog.dialog_text = "An error (%s) occurred in the HTTP request." % result
-		accept_dialog.show()
-		await check_for_helper()
-		return
-
-	if body.size() < 100:
-		accept_dialog.dialog_text = "Launcher helper file not found."
-		accept_dialog.show()
-		await check_for_helper()
-		return
-
-	var file := FileAccess.open("HLA-NoVR-Launcher-Helper.zip", FileAccess.WRITE)
-	if not file:
-		accept_dialog.dialog_text = "Launcher helper file could not be saved."
-		accept_dialog.show()
-		await check_for_helper()
-		return
-	file.store_buffer(body)
-	file.flush()
-	# Unzip launcher helper files
-	var reader := ZIPReader.new()
-	var err := reader.open("HLA-NoVR-Launcher-Helper.zip")
-	if err != OK:
-		accept_dialog.dialog_text = "An error (%s) occurred while opening the launcher helper files archive." % err
-		accept_dialog.show()
-		await check_for_helper()
-		return
-	for path in reader.get_files():
-		var bytes := reader.read_file(path)
-		var extracted_file := FileAccess.open(path, FileAccess.WRITE)
-		extracted_file.store_buffer(bytes)
-	reader.close()
-	file.close()
-	DirAccess.remove_absolute(OS.get_executable_path().get_base_dir() + "/HLA-NoVR-Launcher-Helper.zip")
-
-	launcher_helper_ready.emit()
+func _on_http_request_launcher_version_request_completed(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	if result == HTTPRequest.RESULT_SUCCESS and code == 200:
+		var metadata = JSON.parse_string(body.get_string_from_utf8())
+		if metadata is Dictionary and metadata.get("tag_name", "") != ProjectSettings.get_setting("application/config/version"):
+			var binary := OS.get_executable_path().get_file()
+			var expected := "HLA-NoVR-Launcher-Linux" if os_platform_unix else "HLA-NoVR-Launcher.exe"
+			for asset in metadata.get("assets", []):
+				var url := "https://github.com/" + GITHUB_USER + "/HLA-NoVR-Launcher/releases/download/" + str(metadata.get("tag_name")) + "/" + expected
+				if binary != expected or asset.get("browser_download_url") != url:
+					continue
+				var digest := str(asset.get("digest")).trim_prefix("sha256:")
+				if digest.length() == 64 and digest.is_valid_hex_number(false):
+					launcher_digest = digest
+					if http_request_launcher.request(url) == OK:
+						timer_download_progress_launcher.start()
+						return
+	launcher_ready.emit()
 
 
-func _on_http_request_launcher_version_request_completed(result: int, response_code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
-	if result != HTTPRequest.RESULT_SUCCESS:
-		accept_dialog.dialog_text = "An error (%s) occurred in the HTTP request." % result
-		accept_dialog.show()
-		launcher_ready.emit()
-		return
-
-	var newest_version_content := body.get_string_from_utf8()
-	var newest_version_dict: Dictionary = str_to_var(newest_version_content)
-	if newest_version_dict.has("tag_name"):
-		var newest_version: String = newest_version_dict["tag_name"]
-		var local_version: String = ProjectSettings.get_setting("application/config/version")
-		if newest_version == local_version or newest_version.begins_with("3"):
-			launcher_ready.emit()
-		else:
-			# Download launcher update
-			var launcher := "https://github.com/" + GITHUB_USER + "/HLA-NoVR-Launcher/releases/latest/download/HLA-NoVR-Launcher.exe"
-			if os_platform_unix:
-				launcher = "https://github.com/" + GITHUB_USER + "/HLA-NoVR-Launcher/releases/latest/download/HLA-NoVR-Launcher-Linux"
-			timer_download_progress_launcher.start()
-			var error = http_request_launcher.request(launcher)
-			if error != OK:
-				accept_dialog.dialog_text = "An error (%s) occurred while creating the HTTP request." % error
-				accept_dialog.show()
-				launcher_ready.emit()
-	else:
-		accept_dialog.dialog_text = "Could not get latest launcher version." % result
-		accept_dialog.show()
-		launcher_ready.emit()
-
-
-func _on_http_request_launcher_request_completed(result: int, response_code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
-	if result != HTTPRequest.RESULT_SUCCESS:
-		accept_dialog.dialog_text = "An error (%s) occurred in the HTTP request." % result
-		accept_dialog.show()
-		launcher_ready.emit()
-		return
-
-	if body.size() < 100:
-		accept_dialog.dialog_text = "Launcher update file not found."
-		accept_dialog.show()
-		launcher_ready.emit()
-		return
-
-	var file := FileAccess.open("HLA-NoVR-Launcher-Linux.update" if os_platform_unix else "HLA-NoVR-Launcher.exe.update", FileAccess.WRITE)
-	file.store_buffer(body)
-
-	var pid = OS.create_process(launcher_helper_executable_name, ["update"])
-	get_tree().quit()
+func _on_http_request_launcher_request_completed(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	timer_download_progress_launcher.stop()
+	if result == HTTPRequest.RESULT_SUCCESS and code == 200 and not body.is_empty():
+		var hash := HashingContext.new()
+		hash.start(HashingContext.HASH_SHA256)
+		hash.update(body)
+		if hash.finish().hex_encode() == launcher_digest:
+			var path := OS.get_executable_path() + ".update"
+			var file := FileAccess.open(path, FileAccess.WRITE)
+			if file:
+				file.store_buffer(body)
+				file.close()
+				if FileAccess.get_sha256(path) == launcher_digest and OS.create_process(launcher_helper_executable_name, ["update"]) > 0:
+					get_tree().quit()
+					return
+	launcher_ready.emit()
 
 
 func _on_http_request_mod_version_request_completed(result: int, response_code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
-	if result != HTTPRequest.RESULT_SUCCESS:
+	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
 		accept_dialog.dialog_text = "An error (%s) occurred in the HTTP request." % result
 		accept_dialog.show()
 		if not mod_needs_install:
@@ -459,13 +472,17 @@ func _on_http_request_mod_version_request_completed(result: int, response_code: 
 		return
 
 	var newest_version_content = body.get_string_from_utf8()
+	if not newest_version_content.contains("NoVR Version:") and not newest_version_content.contains("NoVR Community:"):
+		accept_dialog.dialog_text = "Unexpected NoVR version file."
+		accept_dialog.show()
+		return
 
 	# (Re)install mod if there is a version difference
 	var install_mod: bool = local_version_content != newest_version_content
 	button_play.disabled = true
 	mod_branch.editable = false
 	if install_mod:
-			var mod := "https://github.com/" + GITHUB_USER + "/HLA-NoVR/archive/refs/heads/" + mod_branch.text + ".zip"
+			var mod := "https://github.com/" + GITHUB_USER + "/HLA-NoVR/archive/refs/heads/" + requested_branch + ".zip"
 			button_play.text = "Downloading..."
 			timer_download_progress_mod.start()
 			var error = http_request_mod.request(mod)
@@ -477,7 +494,7 @@ func _on_http_request_mod_version_request_completed(result: int, response_code: 
 
 
 func _on_http_request_mod_request_completed(result: int, response_code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
-	if result != HTTPRequest.RESULT_SUCCESS:
+	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
 		accept_dialog.dialog_text = "An error (%s) occurred in the HTTP request." % result
 		accept_dialog.show()
 		return
@@ -485,16 +502,21 @@ func _on_http_request_mod_request_completed(result: int, response_code: int, hea
 	progress_bar_download_mod.visible = false
 	timer_download_progress_mod.stop()
 	button_play.text = "Installing..."
-	var file := FileAccess.open("user://novr.zip", FileAccess.WRITE)
+	var file := FileAccess.open("user://community-novr.zip", FileAccess.WRITE)
+	if not file:
+		accept_dialog.dialog_text = error_string(FileAccess.get_open_error())
+		accept_dialog.show()
+		return
 	file.store_buffer(body)
-
-	var thread = Thread.new()
-	thread.start(_thread_install_mod)
+	file.close()
+	install_thread.start(_thread_install_mod)
 
 
 func _on_timer_download_progress_launcher_timeout() -> void:
 	var body_size := http_request_launcher.get_body_size()
-	if body_size > 0:
+	if body_size <= 0:
+		return
+	else:
 		progress_bar_download_launcher.visible = true
 	var downloaded_bytes := http_request_launcher.get_downloaded_bytes()
 
@@ -504,7 +526,9 @@ func _on_timer_download_progress_launcher_timeout() -> void:
 
 func _on_timer_download_progress_mod_timeout() -> void:
 	var body_size := http_request_mod.get_body_size()
-	if body_size > 0:
+	if body_size <= 0:
+		return
+	else:
 		progress_bar_download_mod.visible = true
 	var downloaded_bytes := http_request_mod.get_downloaded_bytes()
 

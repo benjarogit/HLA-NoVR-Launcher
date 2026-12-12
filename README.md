@@ -1,3 +1,13 @@
+# HLA-NoVR-Launcher · Community
+
+[Deutsch](README.de.md) · [Upstream](https://github.com/HLANoVR/HLA-NoVR-Launcher)
+
+Community launcher for Steam. Use the separate Linux adapter for AnkerGames.
+
+Development preview. The instructions below this section describe the upstream project. Its downloads install upstream builds. See the [community setup](https://github.com/benjarogit/HLA-NoVR/blob/codex/develop/docs/community.md) for the development branches and compatibility checks.
+
+---
+
 # HLA-NoVR-Launcher
 Launcher for Half-Life: Alyx NoVR
 

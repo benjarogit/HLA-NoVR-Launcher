@@ -200,9 +200,6 @@ wait_time = 0.5
 [node name="TimerDownloadProgressMod" type="Timer" parent="."]
 wait_time = 0.5
 
-[node name="HTTPRequestLauncherHelper" type="HTTPRequest" parent="."]
-use_threads = true
-
 [node name="HTTPRequestLauncherVersion" type="HTTPRequest" parent="."]
 use_threads = true
 
@@ -230,7 +227,6 @@ use_native_dialog = true
 [connection signal="pressed" from="Content/ButtonMute" to="." method="_on_button_mute_pressed"]
 [connection signal="timeout" from="TimerDownloadProgressLauncher" to="." method="_on_timer_download_progress_launcher_timeout"]
 [connection signal="timeout" from="TimerDownloadProgressMod" to="." method="_on_timer_download_progress_mod_timeout"]
-[connection signal="request_completed" from="HTTPRequestLauncherHelper" to="." method="_on_http_request_launcher_helper_request_completed"]
 [connection signal="request_completed" from="HTTPRequestLauncherVersion" to="." method="_on_http_request_launcher_version_request_completed"]
 [connection signal="request_completed" from="HTTPRequestLauncher" to="." method="_on_http_request_launcher_request_completed"]
 [connection signal="request_completed" from="HTTPRequestModVersion" to="." method="_on_http_request_mod_version_request_completed"]
