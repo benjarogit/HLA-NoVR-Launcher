@@ -25,3 +25,17 @@ jobs:
           "$godot" --headless --script check_fork.gd --quit-after 5 | grep 'Branch and archive checks passed'
           NOVR_FIXTURE=1 "$godot" --headless --script check_install.gd --quit-after 150 | grep "Fixture installation passed"
           "$godot" --headless -debug --quit-after 5
+      - name: Export Linux and Windows launchers for build verification
+        run: |
+          set -eu
+          templates="$RUNNER_TEMP/templates.tpz"
+          curl -fsSL --retry 2 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -o "$templates"
+          echo "8f461c7d6e91a0fbabfc95b1e4ca70ff1732c6f2920956a16b086ec2a85b5f7e238baf4dbce60dcc5630fae3bcb9a1fa2ae2027b92cb495c02d082705715e441  $templates" | sha512sum -c -
+          dest="$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          mkdir -p "$dest"
+          unzip -jq "$templates" 'templates/linux*' 'templates/windows*' -d "$dest"
+          godot="$RUNNER_TEMP/Godot_v4.4.1-stable_linux.x86_64"
+          "$godot" --headless --export-release Linux "$RUNNER_TEMP/HLA-NoVR-Launcher-Linux"
+          "$godot" --headless --export-release 'Windows Desktop' "$RUNNER_TEMP/HLA-NoVR-Launcher.exe"
+          test -s "$RUNNER_TEMP/HLA-NoVR-Launcher-Linux"
+          test -s "$RUNNER_TEMP/HLA-NoVR-Launcher.exe"

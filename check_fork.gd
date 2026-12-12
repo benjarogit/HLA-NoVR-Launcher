@@ -1,6 +1,10 @@
 extends SceneTree
 
 func _init() -> void:
+	assert(Launcher.newer_version("v4.10.1", "4.9.9"))
+	assert(not Launcher.newer_version("v4.2.5", "4.2.5"))
+	assert(not Launcher.newer_version("4.1.0", "4.2.5"))
+	assert(not Launcher.newer_version("latest", "4.2.5"))
 	assert(Launcher.source_branch("main") == "main")
 	assert(Launcher.source_branch("steam_deck") == "main")
 	assert(Launcher.source_branch("codex/develop") == "codex/develop")

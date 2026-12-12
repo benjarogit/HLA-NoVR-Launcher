@@ -18,6 +18,20 @@ var archive_root := ""
 var install_thread := Thread.new()
 
 
+static func newer_version(tag: String, current: String) -> bool:
+	var candidate := tag.trim_prefix("v").split(".")
+	var local := current.trim_prefix("v").split(".")
+	if candidate.size() != 3 or local.size() != 3:
+		return false
+	for part in candidate + local:
+		if not part.is_valid_int() or part.to_int() < 0:
+			return false
+	for index in range(3):
+		if candidate[index].to_int() != local[index].to_int():
+			return candidate[index].to_int() > local[index].to_int()
+	return false
+
+
 static func source_branch(value: String) -> String:
 	if value not in VALID_BRANCHES:
 		return ""
@@ -248,10 +262,7 @@ func _finish_install(result: int) -> void:
 	if result == OK:
 		mod_ready_to_play.emit()
 	else:
-		accept_dialog.dialog_text = "NoVR installation failed: " + error_string(result)
-		accept_dialog.show()
-		button_play.disabled = false
-		mod_branch.editable = true
+		_install_error("NoVR installation failed: " + error_string(result))
 
 
 func setup_config() -> void:
@@ -403,10 +414,20 @@ func _on_button_play_pressed() -> void:
 	# Request newest mod version
 	var newest_version := "https://raw.githubusercontent.com/" + GITHUB_USER + "/HLA-NoVR/" + requested_branch + "/game/hlvr/scripts/vscripts/version.lua"
 	mod_branch.editable = false
+	button_play.disabled = true
 	var error = http_request_mod_version.request(newest_version)
 	if error != OK:
-		accept_dialog.dialog_text = "An error (%s) occurred while creating the HTTP request." % error
-		accept_dialog.show()
+		_install_error(error_string(error))
+
+
+func _install_error(message: String) -> void:
+	timer_download_progress_mod.stop()
+	progress_bar_download_mod.visible = false
+	mod_branch.editable = true
+	button_play.disabled = false
+	button_play.text = "Play"
+	accept_dialog.dialog_text = message
+	accept_dialog.show()
 
 
 func verify_installation_path(dir: String) -> bool:
@@ -429,7 +450,7 @@ func _on_button_mute_pressed() -> void:
 func _on_http_request_launcher_version_request_completed(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	if result == HTTPRequest.RESULT_SUCCESS and code == 200:
 		var metadata = JSON.parse_string(body.get_string_from_utf8())
-		if metadata is Dictionary and metadata.get("tag_name", "") != ProjectSettings.get_setting("application/config/version"):
+		if metadata is Dictionary and newer_version(str(metadata.get("tag_name", "")), ProjectSettings.get_setting("application/config/version")):
 			var binary := OS.get_executable_path().get_file()
 			var expected := "HLA-NoVR-Launcher-Linux" if os_platform_unix else "HLA-NoVR-Launcher.exe"
 			for asset in metadata.get("assets", []):
@@ -463,53 +484,47 @@ func _on_http_request_launcher_request_completed(result: int, code: int, _header
 	launcher_ready.emit()
 
 
-func _on_http_request_mod_version_request_completed(result: int, response_code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
-	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
-		accept_dialog.dialog_text = "An error (%s) occurred in the HTTP request." % result
-		accept_dialog.show()
-		if not mod_needs_install:
+func _on_http_request_mod_version_request_completed(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
+		if mod_needs_install:
+			_install_error("Version check failed (HTTP %s, result %s)." % [code, result])
+		else:
 			mod_ready_to_play.emit()
 		return
-
-	var newest_version_content = body.get_string_from_utf8()
-	if not newest_version_content.contains("NoVR Version:") and not newest_version_content.contains("NoVR Community:"):
-		accept_dialog.dialog_text = "Unexpected NoVR version file."
-		accept_dialog.show()
+	var version := body.get_string_from_utf8()
+	if not version.contains("NoVR Version:") and not version.contains("NoVR Community:"):
+		_install_error("Unexpected NoVR version file.")
 		return
-
-	# (Re)install mod if there is a version difference
-	var install_mod: bool = local_version_content != newest_version_content
-	button_play.disabled = true
-	mod_branch.editable = false
-	if install_mod:
-			var mod := "https://github.com/" + GITHUB_USER + "/HLA-NoVR/archive/refs/heads/" + requested_branch + ".zip"
-			button_play.text = "Downloading..."
-			timer_download_progress_mod.start()
-			var error = http_request_mod.request(mod)
-			if error != OK:
-				accept_dialog.dialog_text = "An error (%s) occurred while creating the HTTP request." % error
-				accept_dialog.show()
-	elif not mod_needs_install:
+	if local_version_content == version and not mod_needs_install:
 		mod_ready_to_play.emit()
-
-
-func _on_http_request_mod_request_completed(result: int, response_code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
-	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
-		accept_dialog.dialog_text = "An error (%s) occurred in the HTTP request." % result
-		accept_dialog.show()
 		return
+	var url := "https://github.com/" + GITHUB_USER + "/HLA-NoVR/archive/refs/heads/" + requested_branch + ".zip"
+	button_play.text = "Downloading..."
+	timer_download_progress_mod.start()
+	var error := http_request_mod.request(url)
+	if error != OK:
+		_install_error(error_string(error))
 
+
+func _on_http_request_mod_request_completed(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
+		_install_error("Download failed (HTTP %s, result %s)." % [code, result])
+		return
 	progress_bar_download_mod.visible = false
 	timer_download_progress_mod.stop()
 	button_play.text = "Installing..."
 	var file := FileAccess.open("user://community-novr.zip", FileAccess.WRITE)
 	if not file:
-		accept_dialog.dialog_text = error_string(FileAccess.get_open_error())
-		accept_dialog.show()
+		_install_error(error_string(FileAccess.get_open_error()))
 		return
 	file.store_buffer(body)
+	file.flush()
+	var error := file.get_error()
 	file.close()
-	install_thread.start(_thread_install_mod)
+	if error == OK:
+		error = install_thread.start(_thread_install_mod)
+	if error != OK:
+		_install_error(error_string(error))
 
 
 func _on_timer_download_progress_launcher_timeout() -> void:
