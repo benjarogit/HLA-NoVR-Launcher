@@ -295,11 +295,11 @@ func setup_config() -> void:
 				installation_path = candidate
 				break
 
-	var languages := ["", "en", "de", "ru"]
+	var languages := ["", "en", "de", "ru", "hu"]
 	var picker := OptionButton.new()
 	picker.position = Vector2(740, 16)
 	content.add_child(picker)
-	for language in ["System", "English", "Deutsch", "Русский"]:
+	for language in ["System", "English", "Deutsch", "Русский", "Magyar"]:
 		picker.add_item(language)
 	var saved := languages.find(config.get_value("Launcher", "ui_language", ""))
 	picker.select(maxi(saved, 0))
