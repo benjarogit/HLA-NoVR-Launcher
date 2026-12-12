@@ -493,21 +493,49 @@ func _on_http_request_launcher_version_request_completed(result: int, code: int,
 	launcher_ready.emit()
 
 
-func _on_http_request_launcher_request_completed(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+func start_update_helper() -> int:
+	return OS.create_process(launcher_helper_executable_name, ["update"])
+
+
+func stage_update(path: String, body: PackedByteArray) -> bool:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if not file:
+		return false
+	file.store_buffer(body)
+	file.flush()
+	var write_ok := file.get_error() == OK and file.get_length() == body.size()
+	file.close()
+	if not write_ok:
+		return false
+	var hash := HashingContext.new()
+	hash.start(HashingContext.HASH_SHA256)
+	hash.update(body)
+	if FileAccess.get_sha256(path) != hash.finish().hex_encode():
+		return false
+	return start_update_helper() > 0
+
+
+func valid_update_response(result: int, code: int, body: PackedByteArray) -> bool:
+	if result != HTTPRequest.RESULT_SUCCESS or code != 200 or body.size() < 100:
+		return false
+	# Reject HTML responses even if a proxy returned HTTP 200.
+	if os_platform_unix:
+		return body.slice(0, 4) == PackedByteArray([0x7f, 0x45, 0x4c, 0x46])
+	return body.slice(0, 2) == PackedByteArray([0x4d, 0x5a])
+
+
+func _on_http_request_launcher_request_completed(result: int, response_code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
 	timer_download_progress_launcher.stop()
-	if result == HTTPRequest.RESULT_SUCCESS and code == 200 and not body.is_empty():
+	progress_bar_download_launcher.hide()
+	if valid_update_response(result, response_code, body):
 		var hash := HashingContext.new()
 		hash.start(HashingContext.HASH_SHA256)
 		hash.update(body)
-		if hash.finish().hex_encode() == launcher_digest:
-			var path := OS.get_executable_path() + ".update"
-			var file := FileAccess.open(path, FileAccess.WRITE)
-			if file:
-				file.store_buffer(body)
-				file.close()
-				if FileAccess.get_sha256(path) == launcher_digest and OS.create_process(launcher_helper_executable_name, ["update"]) > 0:
-					get_tree().quit()
-					return
+		if hash.finish().hex_encode() == launcher_digest and stage_update(OS.get_executable_path() + ".update", body):
+			get_tree().quit()
+			return
+	accept_dialog.dialog_text = "Launcher update failed. Continuing with the current version."
+	accept_dialog.show()
 	launcher_ready.emit()
 
 

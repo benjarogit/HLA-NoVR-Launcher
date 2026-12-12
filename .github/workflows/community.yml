@@ -27,6 +27,7 @@ jobs:
           "$godot" --headless -debug --script check_bindings.gd --quit-after 6 | grep "Binding file checks passed"
           "$godot" --headless -debug --script check_log.gd --quit-after 30 | grep "Log reader checks passed"
           "$godot" --headless -debug --script check_save_paths.gd --quit-after 10 | grep "Save path checks passed"
+          "$godot" --headless -debug --script check_update.gd --quit-after 10 | grep "Update handoff checks passed"
           "$godot" --headless -debug --script check_options.gd --quit-after 10 | grep "Launcher option checks passed"
           NOVR_FIXTURE=1 "$godot" --headless --script check_install.gd --quit-after 150 | grep "Fixture installation passed"
           "$godot" --headless -debug --quit-after 5
