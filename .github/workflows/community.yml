@@ -23,6 +23,8 @@ jobs:
           "$godot" --headless --import
           "$godot" --headless --check-only --script launcher.gd
           "$godot" --headless --script check_fork.gd --quit-after 5 | grep 'Branch and archive checks passed'
+          "$godot" --headless --script check_remap.gd --quit-after 5 | grep "Input checks passed"
+          "$godot" --headless -debug --script check_options.gd --quit-after 10 | grep "Launcher option checks passed"
           NOVR_FIXTURE=1 "$godot" --headless --script check_install.gd --quit-after 150 | grep "Fixture installation passed"
           "$godot" --headless -debug --quit-after 5
       - name: Export Linux and Windows launchers for build verification
