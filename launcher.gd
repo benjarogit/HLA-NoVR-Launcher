@@ -7,6 +7,7 @@ signal mod_ready_to_play
 signal file_dialog_installation_closed
 
 const CONFIG_PATH = "user://config.ini"
+const ANKER_CONFIG_PATH = "user://ankergames.ini"
 const GAME_MENU_PATH = "res://game_menu.tscn"
 const ICON_MUTE = preload("res://icons/mute.svg")
 const ICON_VOLUME = preload("res://icons/volume.svg")
@@ -83,6 +84,153 @@ var mod_needs_install := false
 var mod_use_default_game_menu := false
 var launcher_helper_executable_name := "HLA-NoVR-Launcher-Helper.exe"
 var os_platform_unix := false
+var anker_managed := false
+var anker_starter := ""
+var anker_args := PackedStringArray()
+var anker_session_running := false
+var anker_controls = preload("res://anker_controls.gd").new()
+var anker_game_language := ""
+var anker_novr := true
+
+const ANKER_LANGUAGES := [
+	["", "Unverändert", "Keep current"], ["german", "Deutsch", "Deutsch"],
+	["english", "English", "English"], ["french", "Français", "Français"],
+	["italian", "Italiano", "Italiano"], ["spanish", "Español", "Español"],
+	["latam", "Español (Latinoamérica)", "Español (Latinoamérica)"],
+	["brazilian", "Português (Brasil)", "Português (Brasil)"],
+	["portuguese", "Português", "Português"], ["dutch", "Nederlands", "Nederlands"],
+	["danish", "Dansk", "Dansk"], ["finnish", "Suomi", "Suomi"],
+	["norwegian", "Norsk", "Norsk"], ["swedish", "Svenska", "Svenska"],
+	["polish", "Polski", "Polski"], ["czech", "Čeština", "Čeština"],
+	["hungarian", "Magyar", "Magyar"], ["romanian", "Română", "Română"],
+	["bulgarian", "Български", "Български"], ["russian", "Русский", "Русский"],
+	["ukrainian", "Українська", "Українська"], ["turkish", "Türkçe", "Türkçe"],
+	["greek", "Ελληνικά", "Ελληνικά"], ["japanese", "日本語", "日本語"],
+	["koreana", "한국어", "한국어"], ["schinese", "简体中文", "简体中文"],
+	["tchinese", "繁體中文", "繁體中文"], ["thai", "ไทย", "ไทย"],
+	["vietnamese", "Tiếng Việt", "Tiếng Việt"],
+]
+
+
+func setup_anker_controls() -> void:
+	var de := TranslationServer.get_locale().begins_with("de")
+	anker_controls.setup(self, installation_path.path_join("game/hlvr/scripts/vscripts/bindings.lua"), de)
+	var options := $Content/VBoxContainer2
+	for child_node in options.get_children():
+		child_node.hide()
+	var mode := OptionButton.new()
+	mode.name = "AnkerMode"
+	mode.add_item("Ohne VR (NoVR)" if de else "Play without VR")
+	mode.add_item("Mit VR-Headset" if de else "Play in VR")
+	anker_novr = OS.get_environment("HLA_ANKER_LAST_MODE") != "vr"
+	mode.select(0 if anker_novr else 1)
+	options.add_child(mode)
+	var game_lang_label := Label.new()
+	game_lang_label.text = "Spielsprache" if de else "Game language"
+	options.add_child(game_lang_label)
+	var language_picker := OptionButton.new()
+	language_picker.name = "AnkerGameLanguage"
+	options.add_child(language_picker)
+	var configured := str(config.get_value("Launcher", "anker_game_language", ""))
+	for row in ANKER_LANGUAGES:
+		language_picker.add_item(row[1] if de else row[2])
+		if row[0] == configured:
+			language_picker.select(language_picker.item_count - 1)
+			anker_game_language = configured
+	language_picker.item_selected.connect(func(index: int):
+		anker_game_language = ANKER_LANGUAGES[index][0]
+	)
+	var keys_button := Button.new()
+	keys_button.name = "AnkerKeys"
+	keys_button.text = "Tastenbelegung" if de else "Key bindings"
+	keys_button.pressed.connect(anker_controls.open)
+	options.add_child(keys_button)
+	keys_button.disabled = not anker_novr
+	mode.item_selected.connect(func(index: int):
+		anker_novr = index == 0
+		keys_button.disabled = not anker_novr
+	)
+
+
+
+func config_path() -> String:
+	return ANKER_CONFIG_PATH if anker_managed else CONFIG_PATH
+
+
+func receive_anker_args(args: PackedStringArray) -> bool:
+	if args.is_empty() or args[0] != "--ankergames":
+		return true
+	anker_managed = true
+	if OS.get_name() != "Linux" or args.size() < 4:
+		return false
+	var starter := args[1]
+	var executable := args[3]
+	if not starter.is_absolute_path() or not executable.is_absolute_path():
+		return false
+	if starter.get_file() != "half-life-alyx-starter.sh" or not FileAccess.file_exists(starter):
+		return false
+	if args[2].is_empty() or executable.get_file().to_lower() != "hlvr.exe" or not FileAccess.file_exists(executable):
+		return false
+	var game := executable.get_base_dir().get_base_dir().get_base_dir()
+	if game.get_file() != "game" or not FileAccess.file_exists(game.path_join(".novr-files")):
+		return false
+	if not FileAccess.file_exists(game.path_join("novr/pak01_dir.vpk")):
+		return false
+	installation_path = game.get_base_dir()
+	anker_starter = starter
+	anker_args = args.slice(2)
+	return true
+
+
+func launch_anker_managed() -> void:
+	if anker_starter.is_empty() or anker_session_running:
+		return
+	button_play.disabled = true
+	var launch_args := anker_args.duplicate()
+	# Keep the already-tested in-game/native NoVR menu in managed mode until
+	# external helper focus and shutdown are verified for this handoff.
+	if anker_novr and "-defaultmenu" not in launch_args:
+		launch_args.append("-defaultmenu")
+	var environment := {
+		"HLA_STARTER_MODE": "novr" if anker_novr else "vr",
+		"HLA_ANKER_LAUNCHER_CHILD": "1",
+		"HLA_ANKER_MANAGED_SETTINGS": "1",
+		"HLA_ANKER_GAME_LANGUAGE": anker_game_language,
+		"HLA_ANKER_BINDINGS_JSON": JSON.stringify(anker_controls.pending) if anker_novr else "{}",
+	}
+	var previous := {}
+	for key in environment:
+		previous[key] = OS.get_environment(key) if OS.has_environment(key) else null
+		OS.set_environment(key, environment[key])
+	var process := OS.create_process(anker_starter, launch_args)
+	for key in previous:
+		if previous[key] == null:
+			OS.unset_environment(key)
+		else:
+			OS.set_environment(key, previous[key])
+	if process <= 0:
+		_install_error("Could not start the AnkerGames wrapper.")
+		return
+	config.set_value("Launcher", "anker_game_language", anker_game_language)
+	config.save(config_path())
+	background_video.stop()
+	content.visible = false
+	label_info.text = "AnkerGames · HLA-NoVR" if anker_novr else "AnkerGames · VR"
+	label_info.visible = true
+	anker_session_running = true
+	get_tree().auto_accept_quit = false
+	while OS.is_process_running(process):
+		await get_tree().create_timer(0.25).timeout
+	anker_session_running = false
+	get_tree().auto_accept_quit = true
+	if OS.get_process_exit_code(process) != 0:
+		label_info.visible = false
+		content.visible = true
+		background_video.play()
+		_install_error("AnkerGames did not start or exited with an error. Check the game log.")
+		return
+	get_tree().quit()
+
 
 
 func _exit_tree() -> void:
@@ -92,6 +240,9 @@ func _exit_tree() -> void:
 
 func _notification(what) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		if anker_session_running:
+			label_info.text = "AnkerGames · HLA-NoVR (close the game first)"
+			return
 		if pid != 0:
 			OS.kill(pid)
 			prints("Killed", pid)
@@ -159,6 +310,15 @@ func _ready() -> void:
 			get_tree().quit()
 	, CONNECT_ONE_SHOT)
 
+	if not receive_anker_args(OS.get_cmdline_user_args()):
+		button_play.disabled = true
+		content.visible = true
+		accept_dialog.dialog_text = "Invalid AnkerGames start. Open Half-Life: Alyx from AnkerGames."
+		accept_dialog.show()
+		return
+	if anker_managed:
+		launcher_ready.emit()
+		return # AnkerGames owns install/update/profile management.
 	if OS.get_cmdline_args().has("-debug") or not FileAccess.file_exists(launcher_helper_executable_name):
 		launcher_ready.emit()
 	else:
@@ -286,16 +446,17 @@ func _finish_install(result: int) -> void:
 
 
 func setup_config() -> void:
-	config.load(CONFIG_PATH)
+	config.load(config_path())
 
-	# Installation Path
-	installation_path = config.get_value(
-		"Launcher",
-		"installation_path",
-		"C:/Program Files (x86)/Steam/steamapps/common/Half-Life Alyx"
-	)
+	# Do not read or replace the managed install path with a Steam path.
+	if not anker_managed:
+		installation_path = config.get_value(
+			"Launcher",
+			"installation_path",
+			"C:/Program Files (x86)/Steam/steamapps/common/Half-Life Alyx"
+		)
 
-	if os_platform_unix and not verify_installation_path(installation_path):
+	if not anker_managed and os_platform_unix and not verify_installation_path(installation_path):
 		for suffix in [".local/share/Steam", ".steam/steam", ".var/app/com.valvesoftware.Steam/data/Steam"]:
 			var candidate := OS.get_environment("HOME").path_join(suffix).path_join("steamapps/common/Half-Life Alyx")
 			if verify_installation_path(candidate):
@@ -315,7 +476,7 @@ func setup_config() -> void:
 	picker.item_selected.connect(func(index: int):
 		TranslationServer.set_locale(OS.get_locale() if index == 0 else languages[index])
 		config.set_value("Launcher", "ui_language", languages[index])
-		config.save(CONFIG_PATH)
+		config.save(config_path())
 	)
 
 	# Mod Branch
@@ -330,7 +491,7 @@ func setup_config() -> void:
 			"mod_branch",
 			new_text
 		)
-		config.save(CONFIG_PATH)
+		config.save(config_path())
 	)
 
 	# Custom Launch Options
@@ -346,7 +507,7 @@ func setup_config() -> void:
 			"custom_launch_options",
 			new_text
 		)
-		config.save(CONFIG_PATH)
+		config.save(config_path())
 	)
 
 	# Mute
@@ -362,15 +523,24 @@ func setup_config() -> void:
 			"mute",
 			mute.button_pressed
 		)
-		config.save(CONFIG_PATH)
+		config.save(config_path())
 	)
 
 	var hide_version: CheckBox = $Content/VBoxContainer2/HideVersion
 	hide_version.button_pressed = config.get_value("Launcher", "hide_version", false)
 	hide_version.toggled.connect(func(enabled: bool):
 		config.set_value("Launcher", "hide_version", enabled)
-		config.save(CONFIG_PATH)
+		config.save(config_path())
 	)
+
+	if anker_managed:
+		mod_branch.editable = false
+		mod_branch.text = "AnkerGames"
+		custom_launch_options.editable = false
+		custom_launch_options.text = ""
+		check_box_force_mod_reinstall.hide()
+		hide_version.hide()
+		setup_anker_controls()
 
 	# Default menu
 	check_box_default_game_menu.button_pressed = config.get_value(
@@ -385,7 +555,7 @@ func setup_config() -> void:
 			"defaultgamemenu",
 			check_box_default_game_menu.button_pressed
 		)
-		config.save(CONFIG_PATH)
+		config.save(config_path())
 	)
 
 
@@ -398,7 +568,7 @@ func translate_key_name(input: String) -> String:
 		"DELETE": return "DEL"
 		"INSERT": return "INS"
 		"PAGEUP": return "PGUP"
-		"PAGEDOWN": return "PGDOWN"
+		"PAGEDOWN": return "PGDN"
 		"KP_ADD": return "KP_PLUS"
 		"KP_SUBTRACT": return "KP_MINUS"
 		"KP_DIVIDE": return "KP_SLASH"
@@ -406,6 +576,9 @@ func translate_key_name(input: String) -> String:
 
 
 func _on_button_play_pressed() -> void:
+	if anker_managed:
+		launch_anker_managed()
+		return
 	if not verify_installation_path(installation_path):
 		background_video.paused = true
 		file_dialog_installation.show()
@@ -607,10 +780,12 @@ func _on_timer_download_progress_mod_timeout() -> void:
 
 
 func _on_file_dialog_installation_dir_selected(dir: String) -> void:
+	if anker_managed:
+		return
 	config.set_value(
 		"Launcher",
 		"installation_path",
 		dir
 	)
-	config.save(CONFIG_PATH)
+	config.save(config_path())
 	installation_path = dir
