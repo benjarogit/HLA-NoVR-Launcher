@@ -92,6 +92,7 @@ var selected_chapter: int
 var selected_addon: int
 var pause_menu_mode := false
 var addon_selected := false
+var log_position := 0
 
 
 # Called when the node enters the scene tree for the first time.
@@ -134,12 +135,8 @@ func _ready() -> void:
 		)
 	var bindings := FileAccess.open(launcher.installation_path + "/game/hlvr/scripts/vscripts/bindings.lua", FileAccess.READ)
 	if bindings:
-		while not bindings.eof_reached():
-			var line := bindings.get_line()
-			if line.is_empty():
-				break
-			line = line.replace(" ", "").replace("\"", "")
-			var binding := line.split("=")
+		for entry in binding_pattern().search_all(bindings.get_as_text()):
+			var binding := [entry.get_string(1), entry.get_string(2).trim_prefix('"').trim_suffix('"')]
 			if binding[0] not in ["MOUSE_SENSITIVITY",  "INVERT_MOUSE_X", "INVERT_MOUSE_Y", "FOV", "PAUSE", "MAIN_MENU"]:
 				var button := Button.new()
 				button.add_to_group(&"InputButton")
@@ -150,7 +147,7 @@ func _ready() -> void:
 					remapping_input = true
 					launcher.label_info.text = "Please press any key/button..."
 					always_on_top = false
-					OS.execute(launcher.launcher_helper_executable_name, ["focuslauncher"], [])
+					OS.create_process(launcher.launcher_helper_executable_name, ["focuslauncher"])
 					input_entered.connect(func(input: String):
 						hide()
 						always_on_top = true
@@ -164,22 +161,39 @@ func _ready() -> void:
 	read_convars_file()
 	read_bindings_file()
 	read_save_cfg_file()
-	var thread := Thread.new()
-	thread.start(_thread_game_output)
+	var poll := Timer.new()
+	poll.wait_time = 0.05
+	poll.timeout.connect(_poll_game_output)
+	add_child(poll)
+	poll.start()
 
 
 func _input(event: InputEvent) -> void:
+	# The menu can still have focus while the launcher is waiting for a binding.
+	if remapping_input:
+		set_input_as_handled()
+		launcher.capture_binding(event)
+		return
 	if event is InputEventMouseButton and event.is_pressed():
 		OS.execute(launcher.launcher_helper_executable_name, ["focusgame"], [])
 
 
-func _thread_game_output() -> void:
-	var file := FileAccess.open(launcher.installation_path + "/game/hlvr/console.log", FileAccess.WRITE_READ)
-	var file_pos := 0
-	while true:
-		file.seek(file_pos)
-		var line = file.get_line()
-		file_pos = file.get_position()
+func _poll_game_output() -> void:
+	var file := FileAccess.open(launcher.installation_path + "/game/hlvr/console.log", FileAccess.READ)
+	if not file:
+		return
+	var end := file.get_length()
+	if end < log_position:
+		log_position = 0
+	file.seek(log_position)
+	# Bound work per tick and retry incomplete lines after the writer finishes.
+	for i in 256:
+		if log_position >= end:
+			break
+		var line := file.get_line()
+		if file.eof_reached():
+			break
+		log_position = file.get_position()
 		if not line.is_empty():
 			var command: PackedStringArray
 			if line.contains("CHostStateMgr::QueueNewRequest( Loading (") or line.contains("CHostStateMgr::QueueNewRequest( Restoring Save ("):
@@ -191,8 +205,17 @@ func _thread_game_output() -> void:
 				receive_menu_command.bind(command).call_deferred()
 
 
+func save_path(relative: String) -> String:
+	# Proton can create lowercase save directories on case-sensitive filesystems.
+	var root := launcher.installation_path + "/game/hlvr/"
+	var lower := root + "save/" + relative
+	if FileAccess.file_exists(lower) or DirAccess.dir_exists_absolute(lower):
+		return lower
+	return root + "SAVE/" + relative
+
+
 func retrieve_save_files(slot: String) -> void:
-	var dir = DirAccess.open(launcher.installation_path + "/game/hlvr/SAVE/" + slot)
+	var dir := DirAccess.open(save_path(slot))
 	for button: Button in vbox_load_game_slot_buttons.get_children():
 		button.queue_free()
 	if dir:
@@ -243,61 +266,67 @@ func send_game_script(content: String) -> void:
 		OS.execute(launcher.launcher_helper_executable_name, ["exec"], [])
 
 
+# Match only simple NoVR assignments. Preserve comments, whitespace and other Lua.
+func binding_pattern() -> RegEx:
+	return RegEx.create_from_string(r'(?m)^[ \t]*([A-Z_][A-Z_0-9]*)[ \t]*=[ \t]*("[^"\r\n]*"|true|false|-?[0-9]+(?:\.[0-9]+)?)[ \t]*(?:--[^\r\n]*)?\r?$')
+
+
 func write_to_bindings_file(key: String, value: Variant) -> void:
 	var bindings := FileAccess.open(launcher.installation_path + "/game/hlvr/scripts/vscripts/bindings.lua", FileAccess.READ_WRITE)
-	if bindings:
-		var content: String
-		while not bindings.eof_reached():
-			var line := bindings.get_line()
-			if line.is_empty():
-				break
-			if line.begins_with(key):
-				var line_split := line.split("=")
-				if typeof(value) == TYPE_STRING:
-					value = "\"%s\"" % value
-				line = line_split[0] + "= %s" % value
-			content += line + "\n"
-		bindings.resize(0)
+	if not bindings:
+		return
+	var original := bindings.get_as_text()
+	var content := original
+	var matches := binding_pattern().search_all(original)
+	# Replace from the end so offsets in the original text stay valid.
+	matches.reverse()
+	for entry in matches:
+		if entry.get_string(1) == key:
+			var replacement := JSON.stringify(value) if value is String else str(value)
+			content = content.left(entry.get_start(2)) + replacement + content.substr(entry.get_end(2))
+	if content != original:
 		bindings.seek(0)
 		bindings.store_string(content)
-		bindings.close()
+		bindings.resize(bindings.get_position())
+	bindings.close()
+
+
+func save_setting_pattern() -> RegEx:
+	return RegEx.create_from_string(r'(?m)^[ \t]*"(setting\.(?:skill|commentary))"[ \t]+"([0-9]+)"')
 
 
 func write_to_save_cfg_file(key: String, value: Variant) -> void:
-	var save_cfg := FileAccess.open(launcher.installation_path + "/game/hlvr/SAVE/personal.cfg", FileAccess.READ_WRITE)
-	if save_cfg:
-		var content: String
-		while not save_cfg.eof_reached():
-			var line := save_cfg.get_line()
-			if line.is_empty():
-				break
-			if line.contains(key):
-				var regex := RegEx.new()
-				regex.compile("(.*)\".*\"")
-				var result := regex.search(line)
-				line = result.get_string(1) + "\"%s\"" % value
-			content += line + "\n"
-		save_cfg.resize(0)
+	var save_cfg := FileAccess.open(save_path("personal.cfg"), FileAccess.READ_WRITE)
+	if not save_cfg:
+		return
+	var original := save_cfg.get_as_text()
+	var content := original
+	var matches := save_setting_pattern().search_all(original)
+	matches.reverse()
+	for entry in matches:
+		if entry.get_string(1) == key:
+			content = content.left(entry.get_start(2)) + str(value) + content.substr(entry.get_end(2))
+	if content != original:
 		save_cfg.seek(0)
 		save_cfg.store_string(content)
-		save_cfg.close()
+		save_cfg.resize(save_cfg.get_position())
+	save_cfg.close()
 
 
 func read_save_cfg_file() -> void:
-	var save_cfg := FileAccess.open(launcher.installation_path + "/game/hlvr/SAVE/personal.cfg", FileAccess.READ)
-	if save_cfg:
-		var regex := RegEx.new()
-		regex.compile("\"(.*)\"[ \t]*\"(.*)\"")
-		for result in regex.search_all(save_cfg.get_as_text()):
-			var key := result.get_string(1)
-			var value := result.get_string(2)
-			match key:
-				"setting.skill":
-					for i in (int(value) + 2) % 4:
-						_on_button_difficulty_pressed()
-				"setting.commentary":
-					if value == "1":
-						_on_button_dev_commentary_pressed()
+	var save_cfg := FileAccess.open(save_path("personal.cfg"), FileAccess.READ)
+	if not save_cfg:
+		return
+	for entry in save_setting_pattern().search_all(save_cfg.get_as_text()):
+		var value := entry.get_string(2).to_int()
+		match entry.get_string(1):
+			"setting.skill":
+				if value in range(4):
+					difficulty = value
+					update_difficulty_label()
+			"setting.commentary":
+				dev_commentary = value == 1
+				update_commentary_label()
 
 
 func read_convars_file() -> void:
@@ -330,20 +359,18 @@ func read_convars_file() -> void:
 func read_bindings_file() -> void:
 	var bindings := FileAccess.open(launcher.installation_path + "/game/hlvr/scripts/vscripts/bindings.lua", FileAccess.READ)
 	if bindings:
-		var regex := RegEx.new()
-		regex.compile("(.*)=(.*)")
-		for result in regex.search_all(bindings.get_as_text()):
-			var key := result.get_string(1).strip_edges()
-			var value := result.get_string(2).strip_edges()
-			match key:
+		for result in binding_pattern().search_all(bindings.get_as_text()):
+			var value := result.get_string(2)
+			match result.get_string(1):
 				"MOUSE_SENSITIVITY":
-					slider_mouse_sensitivity.value = float(value)
+					slider_mouse_sensitivity.set_value_no_signal(float(value))
+					label_mouse_sensitivity.text = str(slider_mouse_sensitivity.value)
 				"INVERT_MOUSE_X":
-					if value == "true":
-						_on_button_invert_x_pressed()
+					invert_x = value == "true"
+					button_invert_x.text = "Horizontal Inverted: %s" % ("ON" if invert_x else "OFF")
 				"INVERT_MOUSE_Y":
-					if value == "true":
-						_on_button_invert_y_pressed()
+					invert_y = value == "true"
+					button_invert_y.text = "Vertical Inverted: %s" % ("ON" if invert_y else "OFF")
 
 
 func toggle_pause_menu():
@@ -383,14 +410,22 @@ func _on_button_quit_game_pressed() -> void:
 
 func _on_button_difficulty_pressed() -> void:
 	difficulty = (difficulty + 1) % 4
-	button_difficulty.text = "Difficulty: %s" % ["Story", "Easy", "Normal", "Hard"][difficulty]
+	update_difficulty_label()
 	write_to_save_cfg_file("setting.skill", difficulty)
+
+
+func update_difficulty_label() -> void:
+	button_difficulty.text = "Difficulty: %s" % ["Story", "Easy", "Normal", "Hard"][difficulty]
 
 
 func _on_button_dev_commentary_pressed() -> void:
 	dev_commentary = not dev_commentary
-	button_dev_commentary.text = "Developer Commentary: %s" % ("ON" if dev_commentary else "OFF")
+	update_commentary_label()
 	write_to_save_cfg_file("setting.commentary", int(dev_commentary))
+
+
+func update_commentary_label() -> void:
+	button_dev_commentary.text = "Developer Commentary: %s" % ("ON" if dev_commentary else "OFF")
 
 
 func _on_slider_mouse_sensitivity_value_changed(value: float) -> void:
