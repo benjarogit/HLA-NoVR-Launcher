@@ -2,9 +2,15 @@
 
 [Deutsch](README.de.md) · [Upstream](https://github.com/HLANoVR/HLA-NoVR-Launcher)
 
-Community launcher for Steam. Use the separate Linux adapter for AnkerGames.
+**Community preview** · [Development branch](https://github.com/benjarogit/HLA-NoVR-Launcher/tree/codex/develop) · [Steam setup](https://github.com/benjarogit/HLA-NoVR/blob/codex/develop/docs/community.md) · [AnkerGames Linux v20](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/blob/alyx-linux-v20/docs/en/games/half-life-alyx.md)
 
-Development preview. The instructions below this section describe the upstream project. Its downloads install upstream builds. See the [community setup](https://github.com/benjarogit/HLA-NoVR/blob/codex/develop/docs/community.md) for the development branches and compatibility checks.
+The Godot launcher finds lowercase Proton save folders, preserves custom key bindings during updates and includes the Hungarian translation from [PR #51](https://github.com/HLANoVR/HLA-NoVR-Launcher/pull/51).
+
+Community changes are on `codex/develop`. The game files on `main` follow upstream. Linux v20 is a separate wrapper release. Windows testing of the combined fork is pending.
+
+[Upstream issues](https://github.com/HLANoVR/HLA-NoVR-Launcher/issues) · [Pull requests](https://github.com/HLANoVR/HLA-NoVR-Launcher/pulls) · [Workshop support and community reports](https://github.com/benjarogit/HLA-NoVR/blob/codex/develop/docs/community.md#workshop)
+
+The original instructions below link to upstream downloads.
 
 ---
 
