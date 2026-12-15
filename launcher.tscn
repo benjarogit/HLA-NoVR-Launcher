@@ -206,6 +206,7 @@ wait_time = 0.5
 
 [node name="HTTPRequestLauncherVersion" type="HTTPRequest" parent="."]
 use_threads = true
+timeout = 12.0
 
 [node name="HTTPRequestLauncher" type="HTTPRequest" parent="."]
 download_chunk_size = 655360
@@ -213,6 +214,7 @@ use_threads = true
 
 [node name="HTTPRequestModVersion" type="HTTPRequest" parent="."]
 use_threads = true
+timeout = 12.0
 
 [node name="HTTPRequestMod" type="HTTPRequest" parent="."]
 download_chunk_size = 655360

@@ -539,10 +539,21 @@ func _on_http_request_launcher_request_completed(result: int, response_code: int
 	launcher_ready.emit()
 
 
+func mod_request_error(result: int, code: int, downloading: bool) -> String:
+	if result == HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR:
+		return tr("MOD_DOWNLOAD_TLS" if downloading else "MOD_VERSION_TLS")
+	if result == HTTPRequest.RESULT_TIMEOUT:
+		return tr("MOD_REQUEST_TIMEOUT")
+	var stage := "Download" if downloading else "Version check"
+	if code > 0:
+		return "%s failed (HTTP %s, result %s)." % [stage, code, result]
+	return "%s failed (network result %s)." % [stage, result]
+
+
 func _on_http_request_mod_version_request_completed(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
 		if mod_needs_install:
-			_install_error("Version check failed (HTTP %s, result %s)." % [code, result])
+			_install_error(mod_request_error(result, code, false))
 		else:
 			mod_ready_to_play.emit()
 		return
@@ -563,7 +574,7 @@ func _on_http_request_mod_version_request_completed(result: int, code: int, _hea
 
 func _on_http_request_mod_request_completed(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
-		_install_error("Download failed (HTTP %s, result %s)." % [code, result])
+		_install_error(mod_request_error(result, code, true))
 		return
 	progress_bar_download_mod.visible = false
 	timer_download_progress_mod.stop()

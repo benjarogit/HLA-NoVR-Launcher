@@ -25,5 +25,39 @@ func check(launcher) -> void:
 		assert(config.get_value("Launcher", "hide_version") == state)
 	assert(box.get_global_rect().position.y > launcher.get_node("Content/VBoxContainer/ButtonQuit").get_global_rect().end.y)
 	assert(launcher.custom_launch_options.get_global_rect().end.y <= 600)
+	# Exercise real callbacks without launching Steam or contacting GitHub.
+	for connection in launcher.mod_ready_to_play.get_connections():
+		launcher.mod_ready_to_play.disconnect(connection.callable)
+	var launches := [0]
+	launcher.mod_ready_to_play.connect(func(): launches[0] += 1)
+	var empty := PackedByteArray()
+	var ready := [0]
+	launcher.launcher_ready.connect(func(): ready[0] += 1)
+	for failure in [HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR, HTTPRequest.RESULT_TIMEOUT]:
+		launcher._on_http_request_launcher_version_request_completed(failure, 0, [], empty)
+	assert(ready[0] == 2)
+	launcher.mod_needs_install = false
+	launcher._on_http_request_mod_version_request_completed(HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR, 0, [], empty)
+	assert(launches[0] == 1)
+	launcher.mod_needs_install = true
+	for lang in ["de", "en"]:
+		TranslationServer.set_locale(lang)
+		launcher.button_play.disabled = true
+		launcher.mod_branch.editable = false
+		launcher._on_http_request_mod_version_request_completed(HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR, 0, [], empty)
+		assert(launches[0] == 1 and not launcher.button_play.disabled and launcher.mod_branch.editable)
+		assert("TLS" in launcher.accept_dialog.dialog_text and "HTTP 0" not in launcher.accept_dialog.dialog_text)
+		assert(("erneut" if lang == "de" else "retry") in launcher.accept_dialog.dialog_text)
+		var version_error: String = launcher.accept_dialog.dialog_text
+		launcher.accept_dialog.hide()
+		launcher._on_http_request_mod_request_completed(HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR, 0, [], empty)
+		assert("TLS" in launcher.accept_dialog.dialog_text and version_error != launcher.accept_dialog.dialog_text)
+		launcher.accept_dialog.hide()
+		launcher._on_http_request_mod_version_request_completed(HTTPRequest.RESULT_TIMEOUT, 0, [], empty)
+		assert(("erneut" if lang == "de" else "retry") in launcher.accept_dialog.dialog_text)
+		launcher.accept_dialog.hide()
+	launcher._on_http_request_mod_request_completed(HTTPRequest.RESULT_SUCCESS, 503, [], empty)
+	assert("503" in launcher.accept_dialog.dialog_text and launches[0] == 1)
+	assert(launcher.http_request_launcher_version.timeout > 0 and launcher.http_request_mod_version.timeout > 0)
 	print("Launcher option checks passed")
 	quit()
