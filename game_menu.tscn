@@ -160,7 +160,7 @@ text = "Workshop"
 
 [node name="ButtonGuide" type="Button" parent="Content/VBoxContainerAddons/ScrollContainer/VBoxContainer"]
 layout_mode = 2
-text = "NoVR branch mods"
+text = "Workshop guide"
 
 [node name="ColorRectSeparator" type="ColorRect" parent="Content/VBoxContainerAddons/ScrollContainer/VBoxContainer"]
 custom_minimum_size = Vector2(0, 2)

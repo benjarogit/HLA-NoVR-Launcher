@@ -11,6 +11,8 @@ func _init() -> void:
 		assert(quit_button.tr(quit_button.text) == quit_labels[lang])
 		for key in ["Continue", "Load Game", "Start New Game", "Options", "Addons", "Back", "Input Mapping", "Please press any key/button..."]:
 			assert((TranslationServer.translate(key) == key) == (lang == "en"))
+		assert(GameMenu.workshop_guide(lang).ends_with("community.de.md#workshop" if lang == "de" else "community.md#workshop"))
+	assert(GameMenu.workshop_guide("de_DE").ends_with("community.de.md#workshop"))
 	menu.free()
 	var launcher = load("res://launcher.tscn").instantiate()
 	root.add_child(launcher)

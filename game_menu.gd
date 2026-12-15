@@ -510,5 +510,10 @@ func _on_button_back_pressed() -> void:
 func _on_button_workshop_pressed() -> void:
 	OS.shell_open("steam://url/SteamWorkshopPage/546560")
 
+static func workshop_guide(locale: String) -> String:
+	var suffix := ".de" if TranslationServer.standardize_locale(locale).get_slice("_", 0) == "de" else ""
+	return "https://github.com/benjarogit/HLA-NoVR/blob/main/docs/community%s.md#workshop" % suffix
+
+
 func _on_button_guide_pressed() -> void:
-	OS.shell_open("https://github.com/HLANoVR/HLA-NoVR/tree/mods")
+	OS.shell_open(workshop_guide(TranslationServer.get_locale()))
