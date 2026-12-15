@@ -2,9 +2,16 @@ extends SceneTree
 
 func _init() -> void:
 	var labels := {"de":"Interagieren", "en":"Interact", "hu":"Interakció", "ru":"Взаимодействие"}
+	var quit_labels := {"de":"Spiel beenden", "en":"Quit Game", "hu":"Kilépés", "ru":"Выйти из игры"}
+	var menu := preload("res://game_menu.tscn").instantiate()
+	var quit_button: Button = menu.get_node("Content/VBoxContainerMainMenu/ButtonQuitGame")
 	for lang in labels:
 		TranslationServer.set_locale(lang)
 		assert(TranslationServer.translate("INTERACT") == labels[lang])
+		assert(quit_button.tr(quit_button.text) == quit_labels[lang])
+		for key in ["Continue", "Load Game", "Start New Game", "Options", "Addons", "Back", "Input Mapping", "Please press any key/button..."]:
+			assert((TranslationServer.translate(key) == key) == (lang == "en"))
+	menu.free()
 	var launcher = load("res://launcher.tscn").instantiate()
 	root.add_child(launcher)
 	call_deferred("check", launcher)

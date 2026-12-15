@@ -29,3 +29,27 @@ Hide in-game version,Hide in-game version,Versionsanzeige im Spiel ausblenden,С
 MOD_VERSION_TLS,Secure connection failed during the mod version check (TLS). Check the system clock and network and retry.,Sichere Verbindung zur Versionsprüfung fehlgeschlagen (TLS). Prüfe Systemzeit und Netzwerk und versuche es erneut.,Не удалось проверить версию мода по защищённому соединению (TLS). Проверьте часы и сеть и повторите попытку.,Nem sikerült a biztonságos kapcsolat a mod verziójának ellenőrzésekor (TLS). Ellenőrizd a rendszeridőt és a hálózatot majd próbáld újra.
 MOD_DOWNLOAD_TLS,Secure connection failed during the mod download (TLS). Check the system clock and network and retry.,Sichere Verbindung beim Mod-Download fehlgeschlagen (TLS). Prüfe Systemzeit und Netzwerk und versuche es erneut.,Не удалось загрузить мод по защищённому соединению (TLS). Проверьте часы и сеть и повторите попытку.,Nem sikerült a biztonságos kapcsolat a mod letöltésekor (TLS). Ellenőrizd a rendszeridőt és a hálózatot majd próbáld újra.
 MOD_REQUEST_TIMEOUT,The mod server did not respond in time. Check the connection and retry.,Der Mod-Server antwortet nicht rechtzeitig. Prüfe die Verbindung und versuche es erneut.,Время ожидания ответа сервера истекло. Проверьте соединение и повторите попытку.,A szerver nem válaszolt időben. Ellenőrizd a kapcsolatot és próbáld újra.
+Continue,Continue,Fortsetzen,Продолжить,Folytatás
+Load Game,Load Game,Spiel laden,Загрузить игру,Játék betöltése
+Start New Game,Start New Game,Neues Spiel,Новая игра,Új játék
+Options,Options,Optionen,Настройки,Beállítások
+Addons,Addons,Erweiterungen,Дополнения,Kiegészítők
+Quit Game,Quit Game,Spiel beenden,Выйти из игры,Kilépés
+Back,Back,Zurück,Назад,Vissza
+Select Chapter,Select Chapter,Kapitel wählen,Выбор главы,Fejezetválasztás
+Original Game,Original Game,Hauptspiel,Основная игра,Alapjáték
+Start Game,Start Game,Spiel starten,Начать игру,Játék indítása
+Start Game With Addons,Start Game With Addons,Mit Erweiterungen starten,С дополнениями,Indítás kiegészítőkkel
+Start New Game Slot,Start New Game Slot,Speicherplatz wählen,Выбор ячейки,Mentési hely választása
+Mouse,Mouse,Maus,Мышь,Egér
+Input Mapping,Input Mapping,Tastenbelegung,Управление,Gombkiosztás
+Audio,Audio,Ton,Звук,Hang
+Video,Video,Grafik,Графика,Grafika
+Mouse Sensitivity,Mouse Sensitivity,Mausempfindlichkeit,Чувствительность мыши,Egérérzékenység
+Master Volume,Master Volume,Gesamtlautstärke,Общая громкость,Fő hangerő
+Game Volume,Game Volume,Spiellautstärke,Громкость игры,Játék hangereje
+Combat Music Volume,Combat Music Volume,Kampfmusik,Музыка в бою,Harci zene
+Character Voice Volume,Character Voice Volume,Sprachlautstärke,Громкость речи,Beszéd hangereje
+Please press any key/button...,Please press any key/button...,Taste oder Maustaste drücken …,Нажмите клавишу или кнопку мыши…,Nyomj meg egy billentyűt vagy egérgombot…
+NOTE: REQUIRES LOAD/RESTART TO APPLY,NOTE: REQUIRES LOAD/RESTART TO APPLY,Wirksam nach Laden oder Neustart,Вступит в силу после загрузки или перезапуска,Betöltés vagy újraindítás után lép érvénybe
+NOTE: INVERT REQUIRES LOAD/RESTART TO APPLY,NOTE: INVERT REQUIRES LOAD/RESTART TO APPLY,Umkehrung gilt nach Laden oder Neustart,Инверсия действует после загрузки или перезапуска,Az invertálás betöltés vagy újraindítás után lép életbe
