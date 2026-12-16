@@ -344,21 +344,27 @@ func read_convars_file() -> void:
 			var value := result.get_string(2)
 			match key:
 				"snd_gain":
-					slider_master_volume.value = float(value)
+					slider_master_volume.set_value_no_signal(float(value))
+					label_master_volume.text = "%.2f" % slider_master_volume.value
 				"snd_gamevolume":
-					slider_game_volume.value = float(value)
+					slider_game_volume.set_value_no_signal(float(value))
+					label_game_volume.text = "%.2f" % slider_game_volume.value
 				"snd_musicvolume":
-					slider_combat_music_volume.value = float(value)
+					slider_combat_music_volume.set_value_no_signal(float(value))
+					label_combat_music_volume.text = "%.2f" % slider_combat_music_volume.value
 				"snd_gamevoicevolume":
-					slider_character_voice_volume.value = float(value)
+					slider_character_voice_volume.set_value_no_signal(float(value))
+					label_character_voice_volume.text = "%.2f" % slider_character_voice_volume.value
 				"fov_desired":
-					slider_fov.value = float(value)
+					slider_fov.set_value_no_signal(float(value))
+					label_fov.text = "%s" % slider_fov.value
 				"r_light_sensitivity_mode":
-					if value == "true":
-						_on_button_light_sensitivity_mode_pressed()
+					light_sensitivity_mode = value in ["true", "1"]
+					update_light_sensitivity_mode_label()
 				"hlvr_closed_caption_type":
-					for i in int(value):
-						_on_button_subtitles_pressed()
+					if value.is_valid_int() and value.to_int() in range(3):
+						subtitles = value.to_int()
+						update_subtitles_label()
 
 
 func read_bindings_file() -> void:
@@ -451,9 +457,13 @@ func _on_button_invert_y_pressed() -> void:
 	write_to_bindings_file("INVERT_MOUSE_Y", invert_y)
 
 
+func update_subtitles_label() -> void:
+	button_subtitles.text = "Subtitles: %s" % ["SUBTITLES OFF", "SUBTITLES ON", "CLOSED CAPTIONS"][subtitles]
+
+
 func _on_button_subtitles_pressed() -> void:
 	subtitles = (subtitles + 1) % 3
-	button_subtitles.text = "Subtitles: %s" % ["SUBTITLES OFF", "SUBTITLES ON", "CLOSED CAPTIONS"][subtitles]
+	update_subtitles_label()
 	send_game_command("hlvr_closed_caption_type %s" % subtitles)
 
 
@@ -492,9 +502,13 @@ func _on_button_graphics_preset_pressed() -> void:
 		send_game_command("video_config_autoconfig_reset")
 
 
+func update_light_sensitivity_mode_label() -> void:
+	button_light_sensitivity_mode.text = "Reduce Light Flickering: %s" % ("ON" if light_sensitivity_mode else "OFF")
+
+
 func _on_button_light_sensitivity_mode_pressed() -> void:
 	light_sensitivity_mode = not light_sensitivity_mode
-	button_light_sensitivity_mode.text = "Reduce Light Flickering: %s" % ("ON" if light_sensitivity_mode else "OFF")
+	update_light_sensitivity_mode_label()
 	send_game_command("r_light_sensitivity_mode %s" % light_sensitivity_mode)
 
 
