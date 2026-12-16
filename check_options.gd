@@ -9,7 +9,7 @@ func _init() -> void:
 		TranslationServer.set_locale(lang)
 		assert(TranslationServer.translate("INTERACT") == labels[lang])
 		assert(quit_button.tr(quit_button.text) == quit_labels[lang])
-		for key in ["Continue", "Load Game", "Start New Game", "Options", "Addons", "Back", "Input Mapping", "Please press any key/button..."]:
+		for key in ["Continue", "Load Game", "Start New Game", "Options", "Addons", "Back", "Input Mapping", "Please press any key/button...", "Vertical Inverted: OFF", "Horizontal Inverted: ON", "Subtitles: CLOSED CAPTIONS", "Reduce Light Flickering: ON", "Graphics Preset: DEFAULT", "Developer Commentary: OFF", "Difficulty: Hard"]:
 			assert((TranslationServer.translate(key) == key) == (lang == "en"))
 		assert(GameMenu.workshop_guide(lang).ends_with("community.de.md#workshop" if lang == "de" else "community.md#workshop"))
 	assert(GameMenu.workshop_guide("de_DE").ends_with("community.de.md#workshop"))

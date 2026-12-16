@@ -54,3 +54,23 @@ Please press any key/button...,Please press any key/button...,Taste oder Maustas
 NOTE: REQUIRES LOAD/RESTART TO APPLY,NOTE: REQUIRES LOAD/RESTART TO APPLY,Wirksam nach Laden oder Neustart,Вступит в силу после загрузки или перезапуска,Betöltés vagy újraindítás után lép érvénybe
 NOTE: INVERT REQUIRES LOAD/RESTART TO APPLY,NOTE: INVERT REQUIRES LOAD/RESTART TO APPLY,Umkehrung gilt nach Laden oder Neustart,Инверсия действует после загрузки или перезапуска,Az invertálás betöltés vagy újraindítás után lép életbe
 Workshop guide,Workshop guide,Workshop-Übersicht,Руководство по мастерской,Workshop útmutató
+Horizontal Inverted: ON,Horizontal Inverted: ON,X-Achse invertiert: An,Инверсия по X: Вкл.,X tengely megfordítása: Be
+Horizontal Inverted: OFF,Horizontal Inverted: OFF,X-Achse invertiert: Aus,Инверсия по X: Выкл.,X tengely megfordítása: Ki
+Vertical Inverted: ON,Vertical Inverted: ON,Y-Achse invertiert: An,Инверсия по Y: Вкл.,Y tengely megfordítása: Be
+Vertical Inverted: OFF,Vertical Inverted: OFF,Y-Achse invertiert: Aus,Инверсия по Y: Выкл.,Y tengely megfordítása: Ki
+Developer Commentary: ON,Developer Commentary: ON,Entwicklerkommentar: An,Комментарии разработчиков: Вкл.,Fejlesztői kommentár: Be
+Developer Commentary: OFF,Developer Commentary: OFF,Entwicklerkommentar: Aus,Комментарии разработчиков: Выкл.,Fejlesztői kommentár: Ki
+Reduce Light Flickering: ON,Reduce Light Flickering: ON,Flackern reduzieren: An,Уменьшить мерцание: Вкл.,Villódzás csökkentése: Be
+Reduce Light Flickering: OFF,Reduce Light Flickering: OFF,Flackern reduzieren: Aus,Уменьшить мерцание: Выкл.,Villódzás csökkentése: Ki
+Difficulty: Story,Difficulty: Story,Schwierigkeit: Geschichte,Сложность: Сюжет,Nehézség: Történet
+Difficulty: Easy,Difficulty: Easy,Schwierigkeit: Leicht,Сложность: Легко,Nehézség: Könnyű
+Difficulty: Normal,Difficulty: Normal,Schwierigkeit: Normal,Сложность: Средне,Nehézség: Normál
+Difficulty: Hard,Difficulty: Hard,Schwierigkeit: Schwer,Сложность: Сложно,Nehézség: Nehéz
+Graphics Preset: DEFAULT,Graphics Preset: DEFAULT,Grafik: Standard,Графика: По умолчанию,Grafika: Alapértelmezett
+Graphics Preset: LOW,Graphics Preset: LOW,Grafik: Niedrig,Графика: Низкая,Grafika: Alacsony
+Graphics Preset: MEDIUM,Graphics Preset: MEDIUM,Grafik: Mittel,Графика: Средняя,Grafika: Közepes
+Graphics Preset: HIGH,Graphics Preset: HIGH,Grafik: Hoch,Графика: Высокая,Grafika: Magas
+Graphics Preset: ULTRA,Graphics Preset: ULTRA,Grafik: Ultra,Графика: Ультра,Grafika: Ultra
+Subtitles: SUBTITLES OFF,Subtitles: SUBTITLES OFF,Untertitel: Aus,Субтитры: Выкл.,Feliratok: Ki
+Subtitles: SUBTITLES ON,Subtitles: SUBTITLES ON,Untertitel: An,Субтитры: Вкл.,Feliratok: Be
+Subtitles: CLOSED CAPTIONS,Subtitles: CLOSED CAPTIONS,Untertitel: Mit Geräuschen,Субтитры: Со звуками,Feliratok: Hangjelzésekkel
