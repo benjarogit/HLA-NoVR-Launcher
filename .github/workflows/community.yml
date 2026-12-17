@@ -26,6 +26,7 @@ jobs:
           "$godot" --headless --script check_remap.gd --quit-after 5 | grep "Input checks passed"
           "$godot" --headless -debug --script check_bindings.gd --quit-after 6 | grep "Binding file checks passed"
           "$godot" --headless -debug --script check_log.gd --quit-after 30 | grep "Log reader checks passed"
+          bash check_helper_exit.sh "$godot" | grep "Helper exit checks passed"
           "$godot" --headless -debug --script check_save_paths.gd --quit-after 10 | grep "Save path checks passed"
           "$godot" --headless -debug --script check_workshop.gd --quit-after 10 | grep "Workshop command checks passed"
           "$godot" --headless -debug --script check_update.gd --quit-after 10 | grep "Update handoff checks passed"
