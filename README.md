@@ -8,6 +8,8 @@ The Godot launcher finds lowercase Proton save folders, preserves custom key bin
 
 Use `main` for verified community changes. New work stays on `codex/develop` until checked. Linux v20 is a separate wrapper release. Windows testing of the combined fork is pending.
 
+**[Mouse speed](https://github.com/HLANoVR/HLA-NoVR-Launcher/issues/56)** — In the custom NoVR game menu, open **Options → Mouse → Mouse Sensitivity**. Raise the slider for faster turning or lower it for finer aiming. The range is 1–200 and the default is 50. The menu saves the value in `bindings.lua`.
+
 [Upstream issues](https://github.com/HLANoVR/HLA-NoVR-Launcher/issues) · [Pull requests](https://github.com/HLANoVR/HLA-NoVR-Launcher/pulls) · [Workshop support and community reports](https://github.com/benjarogit/HLA-NoVR/blob/main/docs/community.md#workshop)
 
 The original instructions below refer to upstream.

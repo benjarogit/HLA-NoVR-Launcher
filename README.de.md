@@ -8,6 +8,8 @@ Der Godot-Launcher erkennt kleingeschriebene Proton-Spielstandordner, erhält ei
 
 Auf `main` liegen die geprüften Community-Änderungen. Neue Änderungen bleiben bis zur Prüfung auf `codex/develop`. Linux v20 ist ein separates Wrapper-Release. Der gemeinsame Windows-Test der drei Forks steht noch aus.
 
+**[Mausgeschwindigkeit](https://github.com/HLANoVR/HLA-NoVR-Launcher/issues/56)** — Öffne im eigenen Spielmenü von NoVR **Optionen → Maus → Mausempfindlichkeit**. Schiebe den Regler nach rechts, um dich schneller zu drehen, oder nach links, um feiner zu zielen. Der Bereich reicht von 1 bis 200, der Standardwert ist 50. Das Menü speichert den Wert in `bindings.lua`.
+
 [Offene Issues](https://github.com/HLANoVR/HLA-NoVR-Launcher/issues) · [Pull Requests](https://github.com/HLANoVR/HLA-NoVR-Launcher/pulls) · [Workshop und Rückmeldungen](https://github.com/benjarogit/HLA-NoVR/blob/main/docs/community.de.md#workshop)
 
 Die Downloadlinks der englischen Originalanleitung führen zum Originalprojekt.
