@@ -54,10 +54,41 @@ func check(launcher) -> void:
 	for failure in [HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR, HTTPRequest.RESULT_TIMEOUT]:
 		launcher._on_http_request_launcher_version_request_completed(failure, 0, [], empty)
 	assert(ready[0] == 2)
-	launcher.mod_needs_install = false
-	launcher._on_http_request_mod_version_request_completed(HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR, 0, [], empty)
-	assert(launches[0] == 1)
-	launcher.mod_needs_install = true
+	# A stale version marker alone must not trigger an offline launch.
+	launcher.installation_path = "user://offline-%s" % OS.get_process_id()
+	var game: String = launcher.installation_path + "/game"
+	var marker := game + "/hlvr/scripts/vscripts/version.lua"
+	var archive := game + "/novr/pak01_dir.vpk"
+	var script := game + "/hlvr/scripts/vscripts/novr.lua"
+	for file in [marker, archive, script]:
+		var status := DirAccess.make_dir_recursive_absolute(file.get_base_dir())
+		assert(status == OK)
+	for file in [marker, archive, script]:
+		var output := FileAccess.open(file, FileAccess.WRITE)
+		output.store_string("fixture")
+		output.close()
+		launcher._read_local_mod_version()
+		launcher._on_http_request_mod_version_request_completed(HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR, 0, [], empty)
+		assert(launches[0] == (1 if file == script else 0), file)
+		launcher.accept_dialog.hide()
+	launcher.check_box_force_mod_reinstall.set_pressed_no_signal(true)
+	launcher._read_local_mod_version()
+	assert(launcher.mod_needs_install)
+	launcher.check_box_force_mod_reinstall.set_pressed_no_signal(false)
+	launcher._read_local_mod_version()
+	assert(not launcher.mod_needs_install)
+	for file in [archive, marker, script]:
+		var truncated := FileAccess.open(file, FileAccess.WRITE)
+		truncated.close()
+		launcher._read_local_mod_version()
+		assert(launcher.mod_needs_install, file)
+		truncated = FileAccess.open(file, FileAccess.WRITE)
+		truncated.store_string("fixture")
+		truncated.close()
+	for file in [marker, archive, script]:
+		DirAccess.remove_absolute(file)
+	for dir in [script.get_base_dir(), game + "/hlvr/scripts", game + "/hlvr", game + "/novr", game, launcher.installation_path]:
+		DirAccess.remove_absolute(dir)
 	for lang in ["de", "en"]:
 		TranslationServer.set_locale(lang)
 		launcher.button_play.disabled = true
