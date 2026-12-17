@@ -574,6 +574,9 @@ func _on_http_request_mod_request_completed(result: int, code: int, _headers: Pa
 	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
 		_install_error(mod_request_error(result, code, true))
 		return
+	if body.is_empty():
+		_install_error(tr("MOD_DOWNLOAD_EMPTY"))
+		return
 	progress_bar_download_mod.visible = false
 	timer_download_progress_mod.stop()
 	button_play.text = "Installing..."

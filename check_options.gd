@@ -76,6 +76,16 @@ func check(launcher) -> void:
 		launcher.accept_dialog.hide()
 	launcher._on_http_request_mod_request_completed(HTTPRequest.RESULT_SUCCESS, 503, [], empty)
 	assert("503" in launcher.accept_dialog.dialog_text and launches[0] == 1)
+	launcher.accept_dialog.hide()
+	launcher.button_play.disabled = true
+	launcher.mod_branch.editable = false
+	launcher.button_play.text = "Downloading..."
+	launcher.timer_download_progress_mod.start()
+	launcher._on_http_request_mod_request_completed(HTTPRequest.RESULT_SUCCESS, 200, [], empty)
+	assert(launcher.accept_dialog.dialog_text == TranslationServer.translate("MOD_DOWNLOAD_EMPTY"))
+	assert(launcher.timer_download_progress_mod.is_stopped() and not launcher.install_thread.is_started())
+	assert(launcher.button_play.text == "Play" and not launcher.button_play.disabled and launcher.mod_branch.editable)
+	assert(launches[0] == 1)
 	assert(launcher.http_request_launcher_version.timeout > 0 and launcher.http_request_mod_version.timeout > 0)
 	print("Launcher option checks passed")
 	quit()
