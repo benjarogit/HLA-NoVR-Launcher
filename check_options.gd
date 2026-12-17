@@ -7,9 +7,10 @@ func _init() -> void:
 	var quit_button: Button = menu.get_node("Content/VBoxContainerMainMenu/ButtonQuitGame")
 	for lang in labels:
 		TranslationServer.set_locale(lang)
+		assert(TranslationServer.translate("HLA-NoVR-Launcher") == "Half-Life: Alyx NoVR Launcher")
 		assert(TranslationServer.translate("INTERACT") == labels[lang])
 		assert(quit_button.tr(quit_button.text) == quit_labels[lang])
-		for key in ["Continue", "Load Game", "Start New Game", "Options", "Addons", "Back", "Input Mapping", "Please press any key/button...", "Vertical Inverted: OFF", "Horizontal Inverted: ON", "Subtitles: CLOSED CAPTIONS", "Reduce Light Flickering: ON", "Graphics Preset: DEFAULT", "Developer Commentary: OFF", "Difficulty: Hard"]:
+		for key in ["Play", "Quit", "Force mod reinstall", "Default menu", "Custom launch options:", "Select Current Folder", "Updating...", "Downloading...", "Installing...", "Continue", "Load Game", "Start New Game", "Options", "Addons", "Back", "Input Mapping", "Please press any key/button...", "Vertical Inverted: OFF", "Horizontal Inverted: ON", "Subtitles: CLOSED CAPTIONS", "Reduce Light Flickering: ON", "Graphics Preset: DEFAULT", "Developer Commentary: OFF", "Difficulty: Hard"]:
 			assert((TranslationServer.translate(key) == key) == (lang == "en"))
 		assert(GameMenu.workshop_guide(lang).ends_with("community.de.md#workshop" if lang == "de" else "community.md#workshop"))
 	assert(GameMenu.workshop_guide("de_DE").ends_with("community.de.md#workshop"))
@@ -20,6 +21,14 @@ func _init() -> void:
 
 
 func check(launcher) -> void:
+	for lang in ["en", "de", "ru", "hu"]:
+		TranslationServer.set_locale(lang)
+		await process_frame
+		await process_frame
+		var reinstall: Rect2 = launcher.check_box_force_mod_reinstall.get_global_rect()
+		var default_menu: Rect2 = launcher.check_box_default_game_menu.get_global_rect()
+		assert(reinstall.end.x <= default_menu.position.x and default_menu.end.x <= 960)
+		assert(launcher.custom_launch_options.get_global_rect().end.y <= 600)
 	var dialog = launcher.file_dialog_installation
 	if OS.get_name() == "Linux":
 		assert(dialog.show_hidden_files and not dialog.use_native_dialog)

@@ -74,3 +74,16 @@ Graphics Preset: ULTRA,Graphics Preset: ULTRA,Grafik: Ultra,Графика: Ул
 Subtitles: SUBTITLES OFF,Subtitles: SUBTITLES OFF,Untertitel: Aus,Субтитры: Выкл.,Feliratok: Ki
 Subtitles: SUBTITLES ON,Subtitles: SUBTITLES ON,Untertitel: An,Субтитры: Вкл.,Feliratok: Be
 Subtitles: CLOSED CAPTIONS,Subtitles: CLOSED CAPTIONS,Untertitel: Mit Geräuschen,Субтитры: Со звуками,Feliratok: Hangjelzésekkel
+Play,Play,Spielen,Играть,Játék
+Quit,Quit,Beenden,Выход,Kilépés
+Force mod reinstall,Force mod reinstall,Mod neu installieren,Переустановить мод,Mod újratelepítése
+Default menu,Default menu,Standardmenü,Обычное меню,Alapmenü
+Mod branch:,Mod branch:,Mod-Branch:,Ветка мода:,Mod ága:
+Custom launch options:,Custom launch options:,Eigene Startoptionen:,Параметры запуска:,Egyéni indítási beállítások:
+Updating...,Updating...,Suche nach Updates …,Проверка обновлений…,Frissítések keresése…
+Downloading...,Downloading...,Lade herunter …,Загрузка…,Letöltés…
+Installing...,Installing...,Installiere …,Установка…,Telepítés…
+Error,Error,Fehler,Ошибка,Hiba
+Select Current Folder,Select Current Folder,Diesen Ordner wählen,Выбрать эту папку,Mappa kiválasztása
+"Select the ""Half-Life Alyx"" folder (in the location where Steam installed the game)","Select the ""Half-Life Alyx"" folder (in the location where Steam installed the game)",Spielordner „Half-Life Alyx“ in der Steam-Bibliothek wählen,Выберите папку Half-Life Alyx в библиотеке Steam,Válaszd ki a Half-Life Alyx mappát a Steam könyvtárában
+"Confirm the game launch in Steam. If it fails, close the game and restart the launcher.","Confirm the game launch in Steam. If it fails, close the game and restart the launcher.","Bestätige den Spielstart in Steam. Falls der Start fehlschlägt, schließe das Spiel und starte den Launcher neu.",Подтвердите запуск в Steam. При ошибке закройте игру и перезапустите лаунчер.,"Erősítsd meg az indítást a Steamben. Hiba esetén zárd be a játékot, és indítsd újra az indítóprogramot."
