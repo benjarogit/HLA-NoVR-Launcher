@@ -16,12 +16,13 @@ func _init() -> void:
 		menu._input(click)
 		click.pressed = false
 		l._input(click)
-	for key in [KEY_KP_ADD,KEY_UP]:
+	for key in [KEY_KP_ADD, KEY_UP, KEY_PAGEUP, KEY_PAGEDOWN, KEY_KP_DIVIDE, KEY_KP_PERIOD, KEY_KP_SUBTRACT, KEY_KP_MULTIPLY, KEY_KP_0, KEY_KP_9, KEY_ALT]:
 		var event := InputEventKey.new()
 		event.keycode = key
 		event.pressed = true
 		l._input(event)
-	assert(captured == ["MOUSE3", "MOUSE4", "MOUSE5", "KP_PLUS", "UPARROW"])
+	assert(captured == ["MOUSE3", "MOUSE4", "MOUSE5", "KP_PLUS", "UPARROW",
+		"PGUP", "PGDN", "KP_DIVIDE", "KP_DEL", "KP_MINUS", "KP_MULTIPLY", "KP_0", "KP_9", "ALT"], str(captured))
 	menu.free()
 	check_secondary.call_deferred(l)
 
@@ -60,6 +61,15 @@ func check_secondary(launcher: Launcher) -> void:
 		assert(not menu.remapping_input and not secondary.disabled)
 		assert(secondary.text == prefix + expected)
 		assert(FileAccess.get_file_as_string(path) == source.replace("MOUSE2", expected))
+	var keys := {KEY_PAGEDOWN: "PGDN", KEY_KP_DIVIDE: "KP_DIVIDE", KEY_KP_PERIOD: "KP_DEL"}
+	for key in keys:
+		secondary.pressed.emit()
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.pressed = true
+		menu._input(event)
+		assert(secondary.text == prefix + keys[key])
+		assert(FileAccess.get_file_as_string(path) == source.replace("MOUSE2", keys[key]))
 	DirAccess.remove_absolute(path)
 	while dir.begins_with(launcher.installation_path):
 		DirAccess.remove_absolute(dir)
