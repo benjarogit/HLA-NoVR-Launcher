@@ -32,7 +32,7 @@ func _init() -> void:
 		menu.vbox_load_game_slot_buttons.get_child(0).pressed.emit()
 		menu._on_button_continue_pressed()
 		var reset := "vr_enable_fake_vr 0;vr_enable_fake_vr 0;load "
-		assert(menu.commands == [reset + "autosave01", reset + "quick"], str(menu.commands))
+		assert(menu.commands == ["save_set_subdirectory s1;" + reset + "autosave01", reset + "quick"], str(menu.commands))
 		menu.read_save_cfg_file()
 		menu.read_save_cfg_file()
 		assert(menu.difficulty == 3 and menu.dev_commentary)
