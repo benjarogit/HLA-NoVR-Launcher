@@ -508,6 +508,12 @@ func _on_http_request_mod_version_request_completed(result: int, response_code: 
 		mod_ready_to_play.emit()
 
 
+func mod_archive_error(message: String) -> void:
+	reset_mod_download()
+	accept_dialog.dialog_text = message
+	accept_dialog.show()
+
+
 func _on_http_request_mod_request_completed(result: int, response_code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
 	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200 or body.is_empty():
 		reset_mod_download()
@@ -519,7 +525,28 @@ func _on_http_request_mod_request_completed(result: int, response_code: int, hea
 	timer_download_progress_mod.stop()
 	button_play.text = "Installing..."
 	var file := FileAccess.open("user://novr.zip", FileAccess.WRITE)
-	file.store_buffer(body)
+	if not file:
+		mod_archive_error(error_string(FileAccess.get_open_error()))
+		return
+	var written := file.store_buffer(body)
+	file.close()
+	if not written:
+		mod_archive_error("Could not save the NoVR download.")
+		return
+
+	# Validate the package before the worker writes to the installation.
+	var reader := ZIPReader.new()
+	var err := reader.open("user://novr.zip")
+	if err != OK:
+		mod_archive_error(error_string(err))
+		return
+	var root := "HLA-NoVR-" + mod_branch.text + "/game/"
+	for required in ["novr/pak01_dir.vpk", "hlvr/scripts/vscripts/novr.lua", "hlvr/scripts/vscripts/version.lua"]:
+		if not reader.file_exists(root + required):
+			reader.close()
+			mod_archive_error("The download is missing " + required)
+			return
+	reader.close()
 
 	var thread = Thread.new()
 	thread.start(_thread_install_mod)
