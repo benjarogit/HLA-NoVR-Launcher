@@ -248,11 +248,18 @@ func _helper_quit() -> void:
 	get_tree().quit()
 
 
+func _has_required_files(reader: ZIPReader) -> bool:
+	for relative in ["/game/novr/pak01_dir.vpk", "/game/hlvr/scripts/vscripts/novr.lua", "/game/hlvr/scripts/vscripts/version.lua"]:
+		if not reader.file_exists(archive_root + relative):
+			return false
+	return true
+
+
 func _thread_install_mod() -> void:
 	var reader := ZIPReader.new()
 	var result := reader.open("user://community-novr.zip")
 	if result == OK:
-		if not reader.file_exists(archive_root + "/game/novr/pak01_dir.vpk") or not reader.file_exists(archive_root + "/game/hlvr/scripts/vscripts/version.lua"):
+		if not _has_required_files(reader):
 			result = ERR_FILE_CORRUPT
 		else:
 			var paths := reader.get_files()
