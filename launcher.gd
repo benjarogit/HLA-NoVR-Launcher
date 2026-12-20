@@ -327,8 +327,6 @@ func _on_button_play_pressed() -> void:
 		mod_ready_to_play.emit()
 		return
 
-	_read_local_mod_version()
-
 	# Request newest mod version
 	var newest_version := "https://raw.githubusercontent.com/" + GITHUB_USER + "/HLA-NoVR/" + mod_branch.text + "/game/hlvr/scripts/vscripts/version.lua"
 	var error = http_request_mod_version.request(newest_version)
@@ -481,6 +479,8 @@ func _on_http_request_launcher_request_completed(result: int, response_code: int
 
 
 func _on_http_request_mod_version_request_completed(result: int, response_code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
+	# Check the files at the decision point, after the network wait.
+	_read_local_mod_version()
 	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200 or body.is_empty():
 		reset_mod_download()
 		accept_dialog.dialog_text = request_failure("Mod version check", result, response_code)
