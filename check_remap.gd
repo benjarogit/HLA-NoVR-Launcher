@@ -70,7 +70,23 @@ func check_secondary(launcher: Launcher) -> void:
 		menu._input(event)
 		assert(secondary.text == prefix + keys[key])
 		assert(FileAccess.get_file_as_string(path) == source.replace("MOUSE2", keys[key]))
-	DirAccess.remove_absolute(path)
+	# An external edit or a removed file must not make an unsaved key look active.
+	var last_label := secondary.text
+	var edited := source.replace("SECONDARY_ATTACK", "OTHER_ACTION")
+	file = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(edited)
+	file.close()
+	for missing in [false, true]:
+		if missing:
+			DirAccess.remove_absolute(path)
+		secondary.pressed.emit()
+		launcher.game_menu.input_entered.emit("ALT")
+		assert(not menu.remapping_input and not secondary.disabled)
+		assert(secondary.text == last_label, secondary.text)
+		if missing:
+			assert(not FileAccess.file_exists(path))
+		else:
+			assert(FileAccess.get_file_as_string(path) == edited)
 	while dir.begins_with(launcher.installation_path):
 		DirAccess.remove_absolute(dir)
 		dir = dir.get_base_dir()
