@@ -153,8 +153,10 @@ func _ready() -> void:
 						show()
 						get_tree().set_group(&"InputButton", "disabled", false)
 						remapping_input = false
-						button.text = tr(binding[0]) + ": " + input
-						write_to_bindings_file(binding[0], input)
+						if write_to_bindings_file(binding[0], input):
+							button.text = tr(binding[0]) + ": " + input
+						else:
+							push_warning("Could not save binding for " + binding[0])
 					, CONNECT_ONE_SHOT)
 				)
 	read_convars_file()
@@ -244,24 +246,29 @@ func binding_pattern() -> RegEx:
 	return RegEx.create_from_string(r'(?m)^[ \t]*([A-Z_][A-Z_0-9]*)[ \t]*=[ \t]*("[^"\r\n]*"|true|false|-?[0-9]+(?:\.[0-9]+)?)[ \t]*(?:--[^\r\n]*)?\r?$')
 
 
-func write_to_bindings_file(key: String, value: Variant) -> void:
-	var bindings := FileAccess.open(launcher.installation_path + "/game/hlvr/scripts/vscripts/bindings.lua", FileAccess.READ_WRITE)
+func write_to_bindings_file(key: String, value: Variant) -> bool:
+	var path := launcher.installation_path + "/game/hlvr/scripts/vscripts/bindings.lua"
+	var bindings := FileAccess.open(path, FileAccess.READ_WRITE)
 	if not bindings:
-		return
+		return false
 	var original := bindings.get_as_text()
 	var content := original
+	var found := false
 	var matches := binding_pattern().search_all(original)
 	# Replace from the end so offsets in the original text stay valid.
 	matches.reverse()
 	for entry in matches:
 		if entry.get_string(1) == key:
+			found = true
 			var replacement := JSON.stringify(value) if value is String else str(value)
 			content = content.left(entry.get_start(2)) + replacement + content.substr(entry.get_end(2))
 	if content != original:
 		bindings.seek(0)
-		bindings.store_string(content)
-		bindings.resize(bindings.get_position())
+		if not bindings.store_string(content) or bindings.resize(bindings.get_position()) != OK:
+			bindings.close()
+			return false
 	bindings.close()
+	return found and (content == original or FileAccess.get_file_as_string(path) == content)
 
 
 func write_to_save_cfg_file(key: String, value: Variant) -> void:
