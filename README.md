@@ -15,7 +15,9 @@ Use `main` for verified community changes. New work stays on `codex/develop` unt
 
 1. Check whether the error occurred during the version check or the download. If the message mentions TLS, check your system clock and internet connection, then try **Play** again.
 2. If you already have NoVR, leave **Force mod reinstall** unchecked. If the mod version request times out, the launcher can use an existing installation when the mod archive, script and version file are present and nonempty. First installs and forced reinstalls need a working connection.
-3. If this keeps happening, include the exact message, operating system and failing step in [issue #48](https://github.com/HLANoVR/HLA-NoVR-Launcher/issues/48). The number alone does not identify the cause.
+3. If `novr.lua`, `version.lua` or `pak01_dir.vpk` is missing or empty in the download, the launcher stops before replacing any installed file. Retry the download.
+4. If no new bytes arrive for 60 seconds, the launcher stops the download. Retry a mod download with **Play**. A stalled launcher update leaves the current launcher available.
+5. If this keeps happening, include the exact message, operating system and failing step in [issue #48](https://github.com/HLANoVR/HLA-NoVR-Launcher/issues/48). The number alone does not identify the cause.
 
 </details>
 

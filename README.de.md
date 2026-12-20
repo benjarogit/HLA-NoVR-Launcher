@@ -15,7 +15,9 @@ Auf `main` liegen die geprüften Community-Änderungen. Neue Änderungen bleiben
 
 1. Achte darauf, ob der Fehler bei der Versionsprüfung oder beim Download auftritt. Steht TLS in der Meldung, prüfe die Systemzeit und die Internetverbindung. Klicke dann erneut auf **Spielen**.
 2. Wenn NoVR bereits installiert ist, lass **Mod neu installieren** ausgeschaltet. Bei einer Zeitüberschreitung der Mod-Versionsprüfung kann der Launcher die vorhandene Installation verwenden, sofern Mod-Archiv, Skript und Versionsdatei vorhanden und nicht leer sind. Für die Erstinstallation und eine erzwungene Neuinstallation brauchst du eine Verbindung.
-3. Falls das Problem bleibt, ergänze in [Issue #48](https://github.com/HLANoVR/HLA-NoVR-Launcher/issues/48) den genauen Wortlaut, das Betriebssystem und den betroffenen Schritt. Die Nummer allein verrät die Ursache nicht.
+3. Wenn im Download `novr.lua`, `version.lua` oder `pak01_dir.vpk` fehlt oder leer ist, bricht der Launcher vor dem ersten Überschreiben ab. Versuche den Download erneut.
+4. Wenn 60 Sekunden lang keine Daten mehr ankommen, stoppt der Launcher den Download. Klicke für einen erneuten Mod-Download auf **Spielen**. Bei einem blockierten Launcher-Update bleibt die bisherige Version verfügbar.
+5. Falls das Problem bleibt, ergänze in [Issue #48](https://github.com/HLANoVR/HLA-NoVR-Launcher/issues/48) den genauen Wortlaut, das Betriebssystem und den betroffenen Schritt. Die Nummer allein verrät die Ursache nicht.
 
 </details>
 

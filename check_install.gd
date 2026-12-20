@@ -20,19 +20,21 @@ func _init() -> void:
 	var bindings := launcher.installation_path + "/game/hlvr/scripts/vscripts/bindings.lua"
 	assert(not FileAccess.file_exists(bindings))
 	var packer := ZIPPacker.new()
-	# Missing the main script must fail before extracting even the first file.
-	var paths := ["/game/hlvr/scripts/vscripts/bindings.lua", "/game/hlvr/scripts/vscripts/version.lua", "/game/novr/pak01_dir.vpk", "/README.md", "/game/hlvr/SAVE/quick.sav"]
-	launcher.mod_ready_to_play.connect(func(): launcher.finished_attempt.emit(), CONNECT_ONE_SHOT)
-	for complete in [false, true]:
-		if complete:
-			paths.append("/game/hlvr/scripts/vscripts/novr.lua")
+	# Reject a missing or empty required file before touching any earlier entry.
+	var required := ["/game/hlvr/scripts/vscripts/version.lua", "/game/novr/pak01_dir.vpk", "/game/hlvr/scripts/vscripts/novr.lua"]
+	var paths := ["/game/hlvr/scripts/vscripts/bindings.lua", "/README.md", "/game/hlvr/SAVE/quick.sav"] + required
+	launcher.mod_ready_to_play.connect(func(): launcher.finished_attempt.emit())
+	for invalid in ["missing", required[0], required[1], required[2], ""]:
 		assert(packer.open("user://community-novr.zip") == OK)
 		for path in paths:
+			if invalid == "missing" and path == required[2]:
+				continue
 			packer.start_file(prefix + path)
-			packer.write_file("fixture".to_utf8_buffer())
+			if path != invalid:
+				packer.write_file("fixture".to_utf8_buffer())
 			packer.close_file()
 		packer.close()
-		if not complete:
+		if invalid != "":
 			var started := launcher.install_thread.start(launcher._thread_install_mod)
 			assert(started == OK)
 			await launcher.finished_attempt

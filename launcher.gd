@@ -6,6 +6,26 @@ signal launcher_ready
 signal mod_ready_to_play
 signal file_dialog_installation_closed
 
+# Bound stalls, not total transfer time. Content-Length may be unknown.
+class DownloadProgress:
+	const IDLE_MS := 60000
+	var last_bytes := 0
+	var last_change := 0
+
+	func reset(now: int) -> void:
+		last_bytes = 0
+		last_change = now
+
+	func stalled(downloaded: int, now: int) -> bool:
+		if downloaded != last_bytes:
+			last_bytes = downloaded
+			last_change = now
+		return now - last_change >= IDLE_MS
+
+
+var launcher_progress := DownloadProgress.new()
+var mod_progress := DownloadProgress.new()
+
 const CONFIG_PATH = "user://config.ini"
 const GAME_MENU_PATH = "res://game_menu.tscn"
 const ICON_MUTE = preload("res://icons/mute.svg")
@@ -248,18 +268,27 @@ func _helper_quit() -> void:
 	get_tree().quit()
 
 
-func _has_required_files(reader: ZIPReader) -> bool:
-	for relative in ["/game/novr/pak01_dir.vpk", "/game/hlvr/scripts/vscripts/novr.lua", "/game/hlvr/scripts/vscripts/version.lua"]:
-		if not reader.file_exists(archive_root + relative):
-			return false
-	return true
+# Read the required entries before replacing any installed file. Reuse the
+# buffers during extraction so the VPK is only decompressed once.
+func _read_required_files(reader: ZIPReader) -> Dictionary:
+	var entries := {}
+	for relative in ["/game/hlvr/scripts/vscripts/novr.lua", "/game/hlvr/scripts/vscripts/version.lua", "/game/novr/pak01_dir.vpk"]:
+		var path: String = archive_root + relative
+		if not reader.file_exists(path):
+			return {}
+		var data := reader.read_file(path)
+		if data.is_empty():
+			return {}
+		entries[path] = data
+	return entries
 
 
 func _thread_install_mod() -> void:
 	var reader := ZIPReader.new()
 	var result := reader.open("user://community-novr.zip")
 	if result == OK:
-		if not _has_required_files(reader):
+		var required := _read_required_files(reader)
+		if required.is_empty():
 			result = ERR_FILE_CORRUPT
 		else:
 			var paths := reader.get_files()
@@ -277,7 +306,8 @@ func _thread_install_mod() -> void:
 				result = DirAccess.make_dir_recursive_absolute(target.get_base_dir())
 				if result != OK:
 					break
-				var data := reader.read_file(path)
+				var data: PackedByteArray = required[path] if required.has(path) else reader.read_file(path)
+				required.erase(path)
 				if data.is_empty():
 					result = ERR_FILE_CORRUPT
 					break
@@ -513,6 +543,7 @@ func _on_http_request_launcher_version_request_completed(result: int, code: int,
 				if digest.length() == 64 and digest.is_valid_hex_number(false):
 					launcher_digest = digest
 					if http_request_launcher.request(url) == OK:
+						launcher_progress.reset(Time.get_ticks_msec())
 						timer_download_progress_launcher.start()
 						return
 	launcher_ready.emit()
@@ -593,6 +624,7 @@ func _on_http_request_mod_version_request_completed(result: int, code: int, _hea
 		return
 	var url := "https://github.com/" + GITHUB_USER + "/HLA-NoVR/archive/refs/heads/" + requested_branch + ".zip"
 	button_play.text = "Downloading..."
+	mod_progress.reset(Time.get_ticks_msec())
 	timer_download_progress_mod.start()
 	var error := http_request_mod.request(url)
 	if error != OK:
@@ -623,28 +655,26 @@ func _on_http_request_mod_request_completed(result: int, code: int, _headers: Pa
 		_install_error(error_string(error))
 
 
-func _on_timer_download_progress_launcher_timeout() -> void:
-	var body_size := http_request_launcher.get_body_size()
-	if body_size <= 0:
-		return
-	else:
-		progress_bar_download_launcher.visible = true
-	var downloaded_bytes := http_request_launcher.get_downloaded_bytes()
+func _download_stalled(request: HTTPRequest, progress: DownloadProgress, bar: ProgressBar) -> bool:
+	var downloaded := request.get_downloaded_bytes()
+	if progress.stalled(downloaded, Time.get_ticks_msec()):
+		request.cancel_request()
+		return true
+	var size := request.get_body_size()
+	if size > 0:
+		bar.visible = true
+		bar.value = int(downloaded * 100 / size)
+	return false
 
-	var percent := int(downloaded_bytes * 100 / body_size)
-	progress_bar_download_launcher.value = percent
+
+func _on_timer_download_progress_launcher_timeout() -> void:
+	if _download_stalled(http_request_launcher, launcher_progress, progress_bar_download_launcher):
+		_on_http_request_launcher_request_completed(HTTPRequest.RESULT_TIMEOUT, 0, [], PackedByteArray())
 
 
 func _on_timer_download_progress_mod_timeout() -> void:
-	var body_size := http_request_mod.get_body_size()
-	if body_size <= 0:
-		return
-	else:
-		progress_bar_download_mod.visible = true
-	var downloaded_bytes := http_request_mod.get_downloaded_bytes()
-
-	var percent := int(downloaded_bytes * 100 / body_size)
-	progress_bar_download_mod.value = percent
+	if _download_stalled(http_request_mod, mod_progress, progress_bar_download_mod):
+		_on_http_request_mod_request_completed(HTTPRequest.RESULT_TIMEOUT, 0, [], PackedByteArray())
 
 
 func _on_file_dialog_installation_dir_selected(dir: String) -> void:

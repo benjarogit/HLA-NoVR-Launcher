@@ -9,6 +9,18 @@ class FakeLauncher extends Launcher:
 		return process_id
 
 func _init() -> void:
+	var progress := Launcher.DownloadProgress.new()
+	progress.reset(100)
+	assert(not progress.stalled(0, 60099))
+	assert(progress.stalled(0, 60100))
+	# A slow transfer can last longer than one idle interval.
+	progress.reset(70000)
+	assert(not progress.stalled(1, 120000))
+	assert(not progress.stalled(2, 170000))
+	assert(not progress.stalled(2, 229999))
+	assert(progress.stalled(2, 230000))
+	progress.reset(230001)
+	assert(not progress.stalled(0, 230002))
 	var launcher := FakeLauncher.new()
 	var path := "user://test-%s.update" % OS.get_process_id()
 	var body := PackedByteArray([0x7f, 0x45, 0x4c, 0x46])
