@@ -77,6 +77,14 @@ func check(launcher) -> void:
 	launcher.check_box_force_mod_reinstall.set_pressed_no_signal(false)
 	launcher._read_local_mod_version()
 	assert(not launcher.mod_needs_install)
+	# A file can disappear while the version request is pending.
+	DirAccess.remove_absolute(script)
+	launcher._on_http_request_mod_version_request_completed(HTTPRequest.RESULT_TIMEOUT, 0, [], empty)
+	assert(launches[0] == 1, "Launched incomplete offline install")
+	launcher.accept_dialog.hide()
+	var restored := FileAccess.open(script, FileAccess.WRITE)
+	restored.store_string("fixture")
+	restored.close()
 	for file in [archive, marker, script]:
 		var truncated := FileAccess.open(file, FileAccess.WRITE)
 		truncated.close()

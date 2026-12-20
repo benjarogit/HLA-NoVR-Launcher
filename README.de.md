@@ -10,6 +10,15 @@ Auf `main` liegen die geprüften Community-Änderungen. Neue Änderungen bleiben
 
 **Spielstände laden** — Wenn du im eigenen NoVR-Menü einen anderen Speicherplatz ansiehst, bleibt deine aktuelle Kampagne aktiv. Erst beim Laden wechselt das Spiel zum gewählten Platz, auch wenn mehrere Spielstände `quick` heißen.
 
+<details>
+<summary>Launcher meldet Fehler 5 oder ein Verbindungsproblem</summary>
+
+1. Achte darauf, ob der Fehler bei der Versionsprüfung oder beim Download auftritt. Steht TLS in der Meldung, prüfe die Systemzeit und die Internetverbindung. Klicke dann erneut auf **Spielen**.
+2. Wenn NoVR bereits installiert ist, lass **Mod neu installieren** ausgeschaltet. Bei einer Zeitüberschreitung der Mod-Versionsprüfung kann der Launcher die vorhandene Installation verwenden, sofern Mod-Archiv, Skript und Versionsdatei vorhanden und nicht leer sind. Für die Erstinstallation und eine erzwungene Neuinstallation brauchst du eine Verbindung.
+3. Falls das Problem bleibt, ergänze in [Issue #48](https://github.com/HLANoVR/HLA-NoVR-Launcher/issues/48) den genauen Wortlaut, das Betriebssystem und den betroffenen Schritt. Die Nummer allein verrät die Ursache nicht.
+
+</details>
+
 **[Mausgeschwindigkeit](https://github.com/HLANoVR/HLA-NoVR-Launcher/issues/56)** — Öffne im eigenen Spielmenü von NoVR **Optionen → Maus → Mausempfindlichkeit**. Schiebe den Regler nach rechts, um dich schneller zu drehen, oder nach links, um feiner zu zielen. Der Bereich reicht von 1 bis 200, der Standardwert ist 50. Das Menü speichert den Wert in `bindings.lua`.
 
 [Offene Issues](https://github.com/HLANoVR/HLA-NoVR-Launcher/issues) · [Pull Requests](https://github.com/HLANoVR/HLA-NoVR-Launcher/pulls) · [Workshop und Rückmeldungen](https://github.com/benjarogit/HLA-NoVR/blob/main/docs/community.de.md#workshop)
