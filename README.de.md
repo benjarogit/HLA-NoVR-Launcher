@@ -24,6 +24,16 @@ Falls das Betriebssystem Steam nicht öffnen kann, starte Steam und wähle erneu
 </details>
 
 <details>
+<summary>Das Mod-Update stoppt vor dem Spielstart</summary>
+
+1. Prüfe, ob dein Konto im gewählten Steam-Spielordner schreiben darf. Schließe vor dem nächsten Versuch das Spiel und weitere Launcher-Fenster.
+2. Wähle erneut **Spielen**. Erscheint während des Downloads eine neue Mod-Version, kann die Versionsdatei im Archiv von der zuvor abgerufenen Datei abweichen. Dann verwirft der Launcher das Archiv, bevor er Mod-Dateien ersetzt.
+3. Falls das Entpacken abgebrochen wurde, wähle bei bestehender Internetverbindung **Mod neu installieren**. Der Launcher behält vorhandene Tastenbelegungen und sperrt den Offline-Start, bis die Installation abgeschlossen ist. Lass die Markierung für die unvollständige Installation bestehen.
+4. Scheitert die Reparatur weiterhin, stelle die gesicherte Testinstallation wieder her. Ein Wechsel der Launcher-Datei allein lässt die installierten Mod-Dateien unverändert.
+
+</details>
+
+<details>
 <summary>Launcher meldet Fehler 5 oder ein Verbindungsproblem</summary>
 
 1. Achte darauf, ob der Fehler bei der Versionsprüfung oder beim Download auftritt. Steht TLS in der Meldung, prüfe die Systemzeit und die Internetverbindung. Klicke dann erneut auf **Spielen**.

@@ -35,6 +35,7 @@ const GITHUB_USER = "benjarogit"
 const VALID_BRANCHES = ["main", "steam_deck", "codex/develop"]
 var launcher_digest := ""
 var requested_branch := ""
+var expected_mod_marker := PackedByteArray()
 var archive_root := ""
 var install_thread := Thread.new()
 var open_steam: Callable = OS.shell_open
@@ -321,6 +322,8 @@ func _read_required_files(reader: ZIPReader) -> Dictionary:
 		var data := reader.read_file(path)
 		if data.is_empty():
 			return {}
+		if relative.ends_with("/version.lua") and data != expected_mod_marker:
+			return {}
 		entries[path] = data
 	return entries
 
@@ -516,6 +519,7 @@ func _on_button_play_pressed() -> void:
 		accept_dialog.show()
 		return
 
+	expected_mod_marker.clear()
 	requested_branch = source_branch(mod_branch.text)
 	if requested_branch.is_empty():
 		accept_dialog.dialog_text = "Mod branch: main, steam_deck, codex/develop"
@@ -711,6 +715,8 @@ func _on_http_request_mod_version_request_completed(result: int, code: int, _hea
 	if local_version_content == version and not mod_needs_install:
 		mod_ready_to_play.emit()
 		return
+	# The branch can change between the metadata request and the ZIP download.
+	expected_mod_marker = body.duplicate()
 	var url := "https://github.com/" + GITHUB_USER + "/HLA-NoVR/archive/refs/heads/" + requested_branch + ".zip"
 	button_play.text = "Downloading..."
 	mod_progress.reset(Time.get_ticks_msec())

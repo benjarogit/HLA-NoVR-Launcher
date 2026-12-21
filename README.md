@@ -24,6 +24,16 @@ If the operating system cannot open Steam, start Steam and choose **Play** again
 </details>
 
 <details>
+<summary>The mod update stopped before the game opened</summary>
+
+1. Check that the selected Steam folder is writable by your account. Close the game and any second launcher before retrying.
+2. Choose **Play** again. If a newer mod appeared during the download, the launcher rejects an archive whose version file differs from the one it just requested. The launcher checks this before replacing mod files.
+3. If extraction was interrupted, choose **Force mod reinstall** while online. The launcher keeps existing bindings and blocks offline play until installation finishes. Leave the pending installation marker in place.
+4. If repair still fails, restore the saved copy of your test installation. Changing only the launcher executable will leave the installed mod files in place.
+
+</details>
+
+<details>
 <summary>Launcher error 5 or a failed connection</summary>
 
 1. Check whether the error occurred during the version check or the download. If the message mentions TLS, check your system clock and internet connection, then try **Play** again.

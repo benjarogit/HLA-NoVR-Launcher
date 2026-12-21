@@ -52,6 +52,7 @@ func _init() -> void:
 		launches[0] += 1
 		launcher.finished_attempt.emit()
 	)
+	launcher.expected_mod_marker = "fixture".to_utf8_buffer()
 	for invalid in ["missing", required[0], required[1], required[2], ""]:
 		assert(packer.open("user://community-novr.zip") == OK)
 		for path in paths:
@@ -68,6 +69,16 @@ func _init() -> void:
 			await launcher.finished_attempt
 			assert(launcher.failed and not FileAccess.file_exists(bindings), "Incomplete package was accepted")
 			launcher.failed = false
+	# A complete archive can still belong to an older branch snapshot.
+	for wrong in ["", "other"]:
+		launcher.expected_mod_marker = wrong.to_utf8_buffer()
+		assert(launcher.install_thread.start(launcher._thread_install_mod) == OK)
+		await launcher.finished_attempt
+		assert(launcher.failed and launches[0] == 0, "Unverified marker accepted")
+		assert(not FileAccess.file_exists(bindings))
+		assert(not DirAccess.dir_exists_absolute(root.path_join(Launcher.PENDING_INSTALL)))
+		launcher.failed = false
+	launcher.expected_mod_marker = "fixture".to_utf8_buffer()
 	# Install the defaults, then repeat the same update with a user's bindings.
 	for expected in ["fixture", "custom"]:
 		if expected == "custom":
@@ -89,6 +100,15 @@ func _init() -> void:
 	assert(launches[0] == 2)
 	launches[0] = 0
 	launcher.check_box_force_mod_reinstall = CheckBox.new()
+	# A stale re-download must not replace an already installed version, either.
+	launcher.expected_mod_marker = "updated".to_utf8_buffer()
+	assert(launcher.install_thread.start(launcher._thread_install_mod) == OK)
+	await launcher.finished_attempt
+	assert(launcher.failed and launches[0] == 0)
+	assert(FileAccess.get_file_as_string(version) == "fixture")
+	assert(FileAccess.get_file_as_string(bindings) == "custom")
+	launcher.failed = false
+	print("Version mismatch checks passed")
 	for interrupted in [true, false]:
 		assert(packer.open("user://community-novr.zip") == OK)
 		for path in required + [extra]:
@@ -109,6 +129,46 @@ func _init() -> void:
 		launcher._on_http_request_mod_version_request_completed(HTTPRequest.RESULT_TIMEOUT, 0, [], PackedByteArray())
 		assert(launcher.failed == interrupted, "Offline launch accepted a partial update")
 		assert(launches[0] == (0 if interrupted else 2))
+	# Linux-only rights test in the private fixture. Native Windows ACLs need their own test.
+	if OS.get_name() == "Linux":
+		var save := root + "/game/hlvr/SAVE/quick.sav"
+		assert(DirAccess.make_dir_recursive_absolute(save.get_base_dir()) == OK)
+		var sentinel := FileAccess.open(save, FileAccess.WRITE)
+		assert(sentinel != null)
+		sentinel.store_string("save fixture")
+		sentinel.close()
+		var save_digest := FileAccess.get_sha256(save)
+		var bindings_digest := FileAccess.get_sha256(bindings)
+		assert(save_digest.length() == 64 and bindings_digest.length() == 64)
+		var pending := root.path_join(Launcher.PENDING_INSTALL)
+		assert(not DirAccess.dir_exists_absolute(pending))
+		assert(packer.open("user://community-novr.zip") == OK)
+		for path in paths:
+			assert(packer.start_file(prefix + path) == OK)
+			assert(packer.write_file("repaired".to_utf8_buffer()) == OK)
+			assert(packer.close_file() == OK)
+		assert(packer.close() == OK)
+		launcher.expected_mod_marker = "repaired".to_utf8_buffer()
+		launches[0] = 0
+		var rights := FileAccess.get_unix_permissions(script_path)
+		assert(FileAccess.set_unix_permissions(script_path, FileAccess.UNIX_READ_OWNER) == OK)
+		assert(FileAccess.open(script_path, FileAccess.READ_WRITE) == null, "Write denial required")
+		for denied in [true, false]:
+			launcher.failed = false
+			assert(launcher.install_thread.start(launcher._thread_install_mod) == OK)
+			await launcher.finished_attempt
+			assert(launcher.failed == denied and launches[0] == (0 if denied else 1))
+			assert(DirAccess.dir_exists_absolute(pending) == denied)
+			assert(FileAccess.get_file_as_string(version) == ("updated" if denied else "repaired"))
+			assert(FileAccess.get_file_as_string(script_path) == ("updated" if denied else "repaired"))
+			assert(FileAccess.get_file_as_string(root + required[1]) == "repaired")
+			assert(FileAccess.get_sha256(save) == save_digest and FileAccess.get_sha256(bindings) == bindings_digest)
+			launcher.failed = false
+			launcher._on_http_request_mod_version_request_completed(HTTPRequest.RESULT_TIMEOUT, 0, [], PackedByteArray())
+			assert(launcher.failed == denied and launches[0] == (0 if denied else 2))
+			if denied:
+				assert(FileAccess.set_unix_permissions(script_path, rights) == OK)
+		print("Permission recovery passed")
 	launcher.check_box_force_mod_reinstall.free()
 	print("Interrupted install recovery passed")
 	print("Fixture installation passed")
