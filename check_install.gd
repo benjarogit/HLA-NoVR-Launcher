@@ -17,6 +17,30 @@ func _init() -> void:
 	var launcher := FixtureLauncher.new()
 	launcher.archive_root = prefix
 	launcher.installation_path = ProjectSettings.globalize_path("user://fixture-%s" % OS.get_process_id())
+	# Exercise the directory picker without touching the player's configuration.
+	if FileAccess.file_exists(Launcher.CONFIG_PATH):
+		push_error("Use an isolated fixture profile")
+		quit(1)
+		return
+	launcher.config = ConfigFile.new()
+	var root := launcher.installation_path + "/Steam Library/steamapps/common/Half-Life Alyx"
+	assert(DirAccess.make_dir_recursive_absolute(root + "/game/hlvr") == OK)
+	var archive := FileAccess.open(root + "/game/hlvr/pak01_dir.vpk", FileAccess.WRITE)
+	assert(archive != null)
+	archive.close()
+	launcher._on_file_dialog_installation_dir_selected(root)
+	assert(launcher.installation_path == root)
+	launcher._on_file_dialog_installation_dir_selected(root.get_base_dir())
+	assert(launcher.installation_path == root, "Invalid folder replaced the Steam path")
+	var marker := FileAccess.open(root + "/game/.novr-files", FileAccess.WRITE)
+	assert(marker != null)
+	marker.close()
+	assert(not launcher.verify_installation_path(root))
+	assert(DirAccess.remove_absolute(root + "/game/.novr-files") == OK)
+	var saved := ConfigFile.new()
+	assert(saved.load(Launcher.CONFIG_PATH) == OK)
+	assert(saved.get_value("Launcher", "installation_path") == root)
+	assert(DirAccess.remove_absolute(Launcher.CONFIG_PATH) == OK)
 	var bindings := launcher.installation_path + "/game/hlvr/scripts/vscripts/bindings.lua"
 	assert(not FileAccess.file_exists(bindings))
 	var packer := ZIPPacker.new()

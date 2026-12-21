@@ -11,6 +11,15 @@ Use `main` for verified community changes. New work stays on `codex/develop` unt
 **Loading saves** — In the custom menu, browsing another slot keeps your current campaign active. Choose a save to load it from that slot, even if several slots contain a save called `quick`.
 
 <details>
+<summary>Steam is on another drive or the desktop shortcut is missing</summary>
+
+1. Start the launcher and choose **Play**. If prompted, select the game folder, for example `D:\SteamLibrary\steamapps\common\Half-Life Alyx`. It must contain `game/hlvr/pak01_dir.vpk`.
+2. If you selected `common` or `game` by mistake, choose **Play** again. The launcher only remembers a valid game folder.
+3. To start from the Windows desktop, create a shortcut to the launcher executable. The helper does not create one automatically.
+
+</details>
+
+<details>
 <summary>Launcher error 5 or a failed connection</summary>
 
 1. Check whether the error occurred during the version check or the download. If the message mentions TLS, check your system clock and internet connection, then try **Play** again.

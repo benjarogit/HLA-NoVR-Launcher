@@ -11,6 +11,15 @@ Auf `main` liegen die geprüften Community-Änderungen. Neue Änderungen bleiben
 **Spielstände laden** — Wenn du im eigenen NoVR-Menü einen anderen Speicherplatz ansiehst, bleibt deine aktuelle Kampagne aktiv. Erst beim Laden wechselt das Spiel zum gewählten Platz, auch wenn mehrere Spielstände `quick` heißen.
 
 <details>
+<summary>Steam liegt auf einem anderen Laufwerk oder die Desktop-Verknüpfung fehlt</summary>
+
+1. Starte den Launcher und wähle **Spielen**. Falls die Ordnerauswahl erscheint, wähle den Spielordner, zum Beispiel `D:\SteamLibrary\steamapps\common\Half-Life Alyx`. Darin muss `game/hlvr/pak01_dir.vpk` liegen.
+2. Falls du versehentlich `common` oder `game` gewählt hast, klicke erneut auf **Spielen**. Der Launcher merkt sich nur einen gültigen Spielordner.
+3. Für den Start vom Windows-Desktop kannst du eine Verknüpfung zur ausführbaren Launcher-Datei anlegen. Der Helper erstellt sie nicht automatisch.
+
+</details>
+
+<details>
 <summary>Launcher meldet Fehler 5 oder ein Verbindungsproblem</summary>
 
 1. Achte darauf, ob der Fehler bei der Versionsprüfung oder beim Download auftritt. Steht TLS in der Meldung, prüfe die Systemzeit und die Internetverbindung. Klicke dann erneut auf **Spielen**.

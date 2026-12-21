@@ -678,6 +678,8 @@ func _on_timer_download_progress_mod_timeout() -> void:
 
 
 func _on_file_dialog_installation_dir_selected(dir: String) -> void:
+	if not verify_installation_path(dir):
+		return
 	config.set_value(
 		"Launcher",
 		"installation_path",
