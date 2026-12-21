@@ -25,6 +25,9 @@ func check(launcher) -> void:
 		TranslationServer.set_locale(lang)
 		await process_frame
 		await process_frame
+		for control in [launcher.button_play, launcher.check_box_default_game_menu, launcher.check_box_force_mod_reinstall, launcher.accept_dialog.get_ok_button(), launcher.file_dialog_installation.get_ok_button()]:
+			var font: Font = control.get_theme_font("font")
+			assert(font.get_font_name() == "DINish" and font.get_font_style_name() == "Bold")
 		var reinstall: Rect2 = launcher.check_box_force_mod_reinstall.get_global_rect()
 		var default_menu: Rect2 = launcher.check_box_default_game_menu.get_global_rect()
 		assert(reinstall.end.x <= default_menu.position.x and default_menu.end.x <= 960)

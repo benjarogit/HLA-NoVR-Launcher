@@ -182,8 +182,7 @@ func _ready() -> void:
 		label_info.text = "Confirm the game launch in Steam. If it fails, close the game and restart the launcher."
 		label_info.visible = true
 		if mod_use_default_game_menu:
-			await get_tree().create_timer(14).timeout
-			get_tree().quit()
+			get_tree().create_timer(14).timeout.connect(get_tree().quit)
 	)
 
 	if OS.get_cmdline_args().has("-debug") or not FileAccess.file_exists(launcher_helper_executable_name):
@@ -198,13 +197,32 @@ func _ready() -> void:
 			launcher_ready.emit()
 
 
-# Called every frame. 'delta' is the elapsed time since the previous frame.
-func _process(delta: float) -> void:
-	if not geometry.is_empty():
+# The helper reports X11 root coordinates and client pixels. Scaling them
+# again by monitor DPI moves the overlay away from the actual game window.
+func _receive_geometry(fields: PackedStringArray) -> void:
+	if fields.size() != 4:
+		return
+	for value in fields:
+		if not value.is_valid_int():
+			return
+	if fields[2].to_int() <= 0 or fields[3].to_int() <= 0:
+		return
+	geometry = fields
+
+
+func _process(_delta: float) -> void:
+	if geometry.is_empty() or not is_instance_valid(game_menu):
+		return
+	var origin := Vector2i(geometry[0].to_int(), geometry[1].to_int())
+	var extent := Vector2i(geometry[2].to_int(), geometry[3].to_int())
+	if DisplayServer.get_name() != "X11":
 		var scaling := DisplayServer.screen_get_dpi() / 96.0
-		var screen_pos := DisplayServer.screen_get_position()
-		game_menu.position = Vector2(geometry[0].to_int() + screen_pos.x, geometry[1].to_int() + screen_pos.y)
-		game_menu.size = Vector2(geometry[2].to_int() * scaling + 1, geometry[3].to_int() * scaling + 1)
+		origin += DisplayServer.screen_get_position()
+		extent = Vector2i(extent.x * scaling + 1, extent.y * scaling + 1)
+	if game_menu.position != origin:
+		game_menu.position = origin
+	if game_menu.size != extent:
+		game_menu.size = extent
 
 
 func _input(event: InputEvent) -> void:
@@ -243,7 +261,6 @@ func _thread_helper() -> void:
 		return
 	pid = exec["pid"]
 	var file: FileAccess = exec["stdio"]
-	geometry.resize(4)
 	var escape := 0
 	while true:
 		var line := file.get_line()
@@ -257,8 +274,7 @@ func _thread_helper() -> void:
 		else:
 			var command = line.split(":")
 			if command[0] == "geometry" and command.size() == 5:
-				for i in 4:
-					geometry[i] = command[i+1]
+				_receive_geometry.call_deferred(command.slice(1))
 			elif command[0] == "exit":
 				pid = 0
 				_helper_quit.call_deferred()
@@ -552,11 +568,15 @@ func _on_button_mute_pressed() -> void:
 	background_video.volume = 0 if mute.button_pressed else 1
 
 
+func launcher_binary_path() -> String:
+	return OS.get_executable_path()
+
+
 func _on_http_request_launcher_version_request_completed(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	if result == HTTPRequest.RESULT_SUCCESS and code == 200:
 		var metadata = JSON.parse_string(body.get_string_from_utf8())
 		if metadata is Dictionary and newer_version(str(metadata.get("tag_name", "")), ProjectSettings.get_setting("application/config/version")):
-			var binary := OS.get_executable_path().get_file()
+			var binary := launcher_binary_path().get_file()
 			var expected := "HLA-NoVR-Launcher-Linux" if os_platform_unix else "HLA-NoVR-Launcher.exe"
 			for asset in metadata.get("assets", []):
 				var url := "https://github.com/" + GITHUB_USER + "/HLA-NoVR-Launcher/releases/download/" + str(metadata.get("tag_name")) + "/" + expected
@@ -564,6 +584,11 @@ func _on_http_request_launcher_version_request_completed(result: int, code: int,
 					continue
 				var digest := str(asset.get("digest")).trim_prefix("sha256:")
 				if digest.length() == 64 and digest.is_valid_hex_number(false):
+					if skip_failed_update(launcher_binary_path() + ".update", digest):
+						launcher_ready.emit()
+						accept_dialog.dialog_text = tr("UPDATE_INCOMPLETE")
+						accept_dialog.show()
+						return
 					launcher_digest = digest
 					if http_request_launcher.request(url) == OK:
 						launcher_progress.reset(Time.get_ticks_msec())
@@ -574,6 +599,18 @@ func _on_http_request_launcher_version_request_completed(result: int, code: int,
 
 func start_update_helper() -> int:
 	return OS.create_process(launcher_helper_executable_name, ["update"])
+
+
+# The helper must wait for this launcher to exit. If this same version runs
+# again, leave Play available instead of handing off the same binary forever.
+func update_receipt(path: String) -> String:
+	var version := str(ProjectSettings.get_setting("application/config/version"))
+	return "user://launcher-attempt-" + (path + "|" + version).sha256_text()
+
+
+func skip_failed_update(path: String, digest: String) -> bool:
+	var receipt := update_receipt(path)
+	return FileAccess.file_exists(receipt) and FileAccess.get_file_as_string(receipt) == digest
 
 
 func stage_update(path: String, body: PackedByteArray) -> bool:
@@ -589,9 +626,21 @@ func stage_update(path: String, body: PackedByteArray) -> bool:
 	var hash := HashingContext.new()
 	hash.start(HashingContext.HASH_SHA256)
 	hash.update(body)
-	if FileAccess.get_sha256(path) != hash.finish().hex_encode():
+	var digest := hash.finish().hex_encode()
+	if FileAccess.get_sha256(path) != digest:
 		return false
-	return start_update_helper() > 0
+	var receipt := update_receipt(path)
+	var record := FileAccess.open(receipt, FileAccess.WRITE)
+	if not record:
+		return false
+	record.store_string(digest)
+	record.close()
+	if not skip_failed_update(path, digest):
+		return false
+	if start_update_helper() > 0:
+		return true
+	DirAccess.remove_absolute(receipt)
+	return false
 
 
 func valid_update_response(result: int, code: int, body: PackedByteArray) -> bool:
@@ -610,7 +659,7 @@ func _on_http_request_launcher_request_completed(result: int, response_code: int
 		var hash := HashingContext.new()
 		hash.start(HashingContext.HASH_SHA256)
 		hash.update(body)
-		if hash.finish().hex_encode() == launcher_digest and stage_update(OS.get_executable_path() + ".update", body):
+		if hash.finish().hex_encode() == launcher_digest and stage_update(launcher_binary_path() + ".update", body):
 			get_tree().quit()
 			return
 	accept_dialog.dialog_text = "Launcher update failed. Continuing with the current version."

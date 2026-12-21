@@ -33,6 +33,11 @@ func check() -> void:
 	await process_frame
 	assert(launcher.pid == 0 and launcher.clean_exit)
 	assert(Array(launcher.geometry) == ["10","20","800","600"])
+	for invalid in [["0","0","0","0"], ["1","2","3"], ["bad","3","4","5"], ["1","2","3","-1"]]:
+		launcher._receive_geometry(PackedStringArray(invalid))
+		assert(Array(launcher.geometry) == ["10","20","800","600"])
+	launcher._receive_geometry(PackedStringArray(["-1280","-80","1280","720"]))
+	assert(Array(launcher.geometry) == ["-1280","-80","1280","720"])
 	assert(launcher.accept_dialog.dialog_text.is_empty())
 	launcher.free()
 	print("Helper exit checks passed")

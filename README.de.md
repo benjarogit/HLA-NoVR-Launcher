@@ -37,3 +37,9 @@ Falls das Betriebssystem Steam nicht öffnen kann, starte Steam und wähle erneu
 [Offene Issues](https://github.com/HLANoVR/HLA-NoVR-Launcher/issues) · [Pull Requests](https://github.com/HLANoVR/HLA-NoVR-Launcher/pulls) · [Workshop und Rückmeldungen](https://github.com/benjarogit/HLA-NoVR/blob/main/docs/community.de.md#workshop)
 
 Die Downloadlinks der englischen Originalanleitung führen zum Originalprojekt.
+
+### Der Launcher meldet ein unvollständiges Update
+
+Falls der Helper den Launcher nicht ersetzen konnte, starte den bisherigen Launcher erneut. Diese Installation überspringt denselben Download bei weiteren Starts. Du kannst **Spielen** wählen. Andere Updates bleiben möglich. Für einen manuellen Versuch mit derselben Version entpacke den passenden Launcher und Helper gemeinsam in einen neuen Ordner mit Schreibzugriff.
+
+Unter X11 richtet sich das Menü nach der Spielfläche in Pixeln. Falls es weiterhin verschoben ist, gib bitte Skalierung, Monitoranordnung und Spielauflösung an. Erwähne auch, ob du X11 oder Wayland verwendest.

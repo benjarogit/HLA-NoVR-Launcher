@@ -67,3 +67,9 @@ The awesome background video was made by [Half Peeps](https://www.youtube.com/@H
 This program is licensed under the [GPL](LICENSE).
 
 It also uses a custom version of [Steam Achievement Manager](https://github.com/gibbed/SteamAchievementManager), modified to give achievements from the command line.
+
+### The launcher reopens with an unfinished update
+
+If the helper could not replace the launcher, start the existing launcher again. The same installation skips the failed download on subsequent starts so you can choose **Play**. A different update can still be installed automatically. To retry the same version manually, extract the matching launcher and helper into a fresh writable directory.
+
+Under X11 the menu uses the game window's client area in pixels. If the menu is still misplaced, report the desktop scaling, screen layout and game resolution. Include whether you use X11 or Wayland.
