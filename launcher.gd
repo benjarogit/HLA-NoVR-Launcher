@@ -37,6 +37,8 @@ var launcher_digest := ""
 var requested_branch := ""
 var archive_root := ""
 var install_thread := Thread.new()
+var open_steam: Callable = OS.shell_open
+var launch_accepted := false
 
 
 static func newer_version(tag: String, current: String) -> bool:
@@ -146,6 +148,8 @@ func _ready() -> void:
 	, CONNECT_ONE_SHOT)
 
 	mod_ready_to_play.connect(func():
+		if launch_accepted:
+			return
 		# Launch Game
 		custom_launch_options.text = custom_launch_options.text.replace("-fullscreen", "")
 		custom_launch_options.text = custom_launch_options.text.replace("-nowindow", "")
@@ -160,7 +164,11 @@ func _ready() -> void:
 			game_menu_launch_option = "-defaultmenu "
 		if $Content/VBoxContainer2/HideVersion.button_pressed and "-noversioninfo" not in custom_launch_options.text.split(" "):
 			game_menu_launch_option += "-noversioninfo "
-		OS.shell_open("steam://run/546560// -novr +vr_enable_fake_vr 1 -condebug " + game_menu_launch_option + custom_launch_options.text + " -window")
+		var result: int = open_steam.call("steam://run/546560// -novr +vr_enable_fake_vr 1 -condebug " + game_menu_launch_option + custom_launch_options.text + " -window")
+		if result != OK:
+			_install_error(tr("STEAM_OPEN_FAILED") + " (" + error_string(result) + ")")
+			return
+		launch_accepted = true
 		if mod_use_default_game_menu == false:
 			game_menu = load(GAME_MENU_PATH).instantiate()
 			game_menu.launcher = self
@@ -176,7 +184,7 @@ func _ready() -> void:
 		if mod_use_default_game_menu:
 			await get_tree().create_timer(14).timeout
 			get_tree().quit()
-	, CONNECT_ONE_SHOT)
+	)
 
 	if OS.get_cmdline_args().has("-debug") or not FileAccess.file_exists(launcher_helper_executable_name):
 		launcher_ready.emit()

@@ -10,6 +10,8 @@ Use `main` for verified community changes. New work stays on `codex/develop` unt
 
 **Loading saves** — In the custom menu, browsing another slot keeps your current campaign active. Choose a save to load it from that slot, even if several slots contain a save called `quick`.
 
+If the operating system cannot open Steam, start Steam and choose **Play** again. The launcher stays open for another attempt. This message only covers an immediate failure to open the Steam link.
+
 <details>
 <summary>Steam is on another drive or the desktop shortcut is missing</summary>
 

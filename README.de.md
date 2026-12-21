@@ -10,6 +10,8 @@ Auf `main` liegen die geprüften Community-Änderungen. Neue Änderungen bleiben
 
 **Spielstände laden** — Wenn du im eigenen NoVR-Menü einen anderen Speicherplatz ansiehst, bleibt deine aktuelle Kampagne aktiv. Erst beim Laden wechselt das Spiel zum gewählten Platz, auch wenn mehrere Spielstände `quick` heißen.
 
+Falls das Betriebssystem Steam nicht öffnen kann, starte Steam und wähle erneut **Spielen**. Der Launcher bleibt für einen weiteren Versuch geöffnet. Die Meldung betrifft nur das direkte Öffnen des Steam-Links.
+
 <details>
 <summary>Steam liegt auf einem anderen Laufwerk oder die Desktop-Verknüpfung fehlt</summary>
 

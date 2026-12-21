@@ -34,7 +34,6 @@ run/main_run_args="-debug"
 [gui]
 
 theme/default_theme_scale=1.25
-theme/custom_font="res://fonts/DINish-Bold.otf"
 
 [internationalization]
 
