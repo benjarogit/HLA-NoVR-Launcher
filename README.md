@@ -10,6 +10,8 @@ Use `main` for verified community changes. New work stays on `codex/develop` unt
 
 **Loading saves** — In the custom menu, browsing another slot keeps your current campaign active. Choose a save to load it from that slot, even if several slots contain a save called `quick`. If you start loading while the main menu is waiting to appear, the menu stays hidden during loading.
 
+The custom menu reads new messages from `console.log`. If the game replaces the log, the launcher checks the beginning and the last part it read so it can pick up menu messages from the new session. Keep the log in place while playing.
+
 If the operating system cannot open Steam, start Steam and choose **Play** again. The launcher stays open for another attempt. This message only covers an immediate failure to open the Steam link.
 
 <details>

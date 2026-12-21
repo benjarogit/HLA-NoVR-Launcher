@@ -80,6 +80,7 @@ jobs:
             check_save_paths = "Save path checks passed"
             check_slot_load = "Slot checks passed"
             check_menu_delay = "Menu delay checks passed"
+            check_log = "Log reader checks passed"
             check_steam = "Steam handoff checks passed"
             check_options = "Launcher option checks passed"
           }

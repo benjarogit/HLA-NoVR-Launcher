@@ -10,6 +10,8 @@ Auf `main` liegen die geprüften Community-Änderungen. Neue Änderungen bleiben
 
 **Spielstände laden** — Wenn du im eigenen NoVR-Menü einen anderen Speicherplatz ansiehst, bleibt deine aktuelle Kampagne aktiv. Erst beim Laden wechselt das Spiel zum gewählten Platz, auch wenn mehrere Spielstände `quick` heißen. Wenn der Ladevorgang vor dem Einblenden des Hauptmenüs beginnt, bleibt das Menü beim Laden ausgeblendet.
 
+Das eigene Menü liest neue Meldungen aus `console.log`. Wenn das Spiel die Datei ersetzt, erkennt der Launcher Änderungen am Anfang und am zuletzt gelesenen Abschnitt. So erfasst er auch die Menümeldungen der neuen Sitzung. Lass die Datei beim Spielen an ihrem Platz.
+
 Falls das Betriebssystem Steam nicht öffnen kann, starte Steam und wähle erneut **Spielen**. Der Launcher bleibt für einen weiteren Versuch geöffnet. Die Meldung betrifft nur das direkte Öffnen des Steam-Links.
 
 <details>

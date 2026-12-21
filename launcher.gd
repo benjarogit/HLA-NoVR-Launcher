@@ -154,10 +154,12 @@ func _ready() -> void:
 		custom_launch_options.text = custom_launch_options.text.replace("-fullscreen", "")
 		custom_launch_options.text = custom_launch_options.text.replace("-nowindow", "")
 		var log_start := 0
+		var log_anchor := PackedByteArray()
 		if not mod_use_default_game_menu:
 			var log_file := FileAccess.open(installation_path + "/game/hlvr/console.log", FileAccess.READ)
 			if log_file:
 				log_start = log_file.get_length()
+				log_anchor = console_anchor(log_file, log_start)
 				log_file.close()
 		var game_menu_launch_option := "+hlvr_main_menu_delay 999999 +hlvr_main_menu_delay_with_intro 999999 +hlvr_main_menu_delay_with_intro_and_saves 999999 "
 		if mod_use_default_game_menu:
@@ -173,6 +175,7 @@ func _ready() -> void:
 			game_menu = load(GAME_MENU_PATH).instantiate()
 			game_menu.launcher = self
 			game_menu.log_position = log_start
+			game_menu.log_anchor = log_anchor
 			add_child(game_menu)
 			game_menu.visible = true
 			var thread = Thread.new()
@@ -251,6 +254,20 @@ func capture_binding(event: InputEvent) -> void:
 	game_menu.input_entered.emit(input)
 	label_info.text = ""
 	OS.create_process(launcher_helper_executable_name, ["focusgame"])
+
+
+# The engine can replace console.log and reach the previous size between polls.
+static func console_anchor(file: FileAccess, offset: int) -> PackedByteArray:
+	if offset == 0:
+		return PackedByteArray()
+	# Startup and shutdown lines can repeat. Compare both ends of the consumed data.
+	file.seek(0)
+	var sample := file.get_buffer(mini(offset, 64))
+	if offset > 64:
+		var tail := mini(offset - 64, 64)
+		file.seek(offset - tail)
+		sample.append_array(file.get_buffer(tail))
+	return sample
 
 
 func _thread_helper() -> void:

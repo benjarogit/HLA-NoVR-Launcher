@@ -94,6 +94,7 @@ var pause_menu_mode := false
 var menu_generation := 0
 var addon_selected := false
 var log_position := 0
+var log_anchor := PackedByteArray()
 
 
 # Called when the node enters the scene tree for the first time.
@@ -188,8 +189,10 @@ func _poll_game_output() -> void:
 	if not file:
 		return
 	var end := file.get_length()
-	if end < log_position:
+	if end < log_position or (not log_anchor.is_empty() and Launcher.console_anchor(file, log_position) != log_anchor):
 		log_position = 0
+		log_anchor.clear()
+	var previous := log_position
 	file.seek(log_position)
 	# Bound work per tick and retry incomplete lines after the writer finishes.
 	for i in 256:
@@ -208,6 +211,8 @@ func _poll_game_output() -> void:
 			if command.size() > 1:
 				command = command[1].split(" ")
 				receive_menu_command.bind(command).call_deferred()
+	if log_position != previous:
+		log_anchor = Launcher.console_anchor(file, log_position)
 
 
 func save_path(relative: String) -> String:

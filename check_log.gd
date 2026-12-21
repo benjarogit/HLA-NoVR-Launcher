@@ -48,6 +48,38 @@ func run() -> void:
 	menu._poll_game_output()
 	await process_frame
 	assert(menu.events.size() == 4 and menu.events.back() == "tail")
+	# Replace and regrow the log between polls. The menu event precedes the old cursor.
+	for extra in [0, 100, 0]:
+		var expected := "main_menu_mode" if extra == 0 else "hide"
+		var next := "[GameMenu] " + expected + "\n"
+		var content := next + "x".repeat(menu.log_position + extra - next.length() - 1) + "\n"
+		file = FileAccess.open(path, FileAccess.WRITE)
+		file.store_string(content)
+		file.close()
+		var count := menu.events.size()
+		menu._poll_game_output()
+		menu._poll_game_output()
+		await process_frame
+		assert(menu.events.size() == count + 1, "Missed menu event after log replacement")
+		assert(menu.events.back() == expected)
+		assert(FileAccess.get_file_as_string(path) == content)
+	# Before the first poll, the previous session must stay ignored until replaced.
+	var fresh := TestMenu.new()
+	fresh.launcher = launcher
+	file = FileAccess.open(path, FileAccess.READ)
+	fresh.log_position = file.get_length()
+	fresh.log_anchor = Launcher.console_anchor(file, fresh.log_position)
+	file.close()
+	fresh._poll_game_output()
+	await process_frame
+	assert(fresh.events.is_empty())
+	file = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string("[GameMenu] hide\n" + "x".repeat(fresh.log_position) + "\n")
+	file.close()
+	fresh._poll_game_output()
+	await process_frame
+	assert(fresh.events == ["hide"])
+	fresh.free()
 	DirAccess.remove_absolute(path)
 	menu.free()
 	launcher.free()
