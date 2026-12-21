@@ -57,6 +57,8 @@ Falls das Betriebssystem Steam nicht öffnen kann, starte Steam und wähle erneu
 
 Die Downloadlinks der englischen Originalanleitung führen zum Originalprojekt.
 
+Das Community-Paket enthält den angepassten Steam Achievement Manager nicht. Das Menü funktioniert auch ohne ihn. Für unterstützte Erfolge sucht der Launcher das Programm ausschließlich im eigenen Ordner (Linux `SAM.Game`, Windows `SAM.Game.exe`). Verwende einen vertrauenswürdigen Ordner.
+
 ### Der Launcher meldet ein unvollständiges Update
 
 Falls der Helper den Launcher nicht ersetzen konnte, starte den bisherigen Launcher erneut. Diese Installation überspringt denselben Download bei weiteren Starts. Du kannst **Spielen** wählen. Andere Updates bleiben möglich. Für einen manuellen Versuch mit derselben Version entpacke den passenden Launcher und Helper gemeinsam in einen neuen Ordner mit Schreibzugriff.

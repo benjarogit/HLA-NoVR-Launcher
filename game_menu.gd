@@ -258,7 +258,23 @@ func retrieve_save_files(slot: String) -> void:
 			file_name = dir.get_next()
 
 
+# Only these events are emitted by the supported Core scripts. The tool is optional.
+func achievement_tool(command: PackedStringArray) -> String:
+	if command.size() != 2 or command[0] != "give_achievement":
+		return ""
+	if command[1] not in ["SKILL_GGENEMY_GRENADE_MID_FLIGHT", "TRAINING_FIRST_PISTOL_UPGRADE"]:
+		return ""
+	var name_on_disk := "SAM.Game" if launcher.os_platform_unix else "SAM.Game.exe"
+	var path := launcher.launcher_binary_path().get_base_dir().path_join(name_on_disk)
+	var directory := DirAccess.open(path.get_base_dir())
+	if directory == null or directory.is_link(name_on_disk) or not FileAccess.file_exists(path):
+		return ""
+	return path
+
+
 func receive_menu_command(command: PackedStringArray) -> void:
+	if command.is_empty():
+		return
 	if command[0] == "main_menu_mode":
 		menu_generation += 1
 		var pending := menu_generation
@@ -281,7 +297,9 @@ func receive_menu_command(command: PackedStringArray) -> void:
 		button_continue.visible = true
 		visible = false
 	elif command[0] == "give_achievement":
-		OS.execute("SAM.Game" if launcher.os_platform_unix else "SAM.Game.exe", ["546560", command[1]], [])
+		var tool := achievement_tool(command)
+		if not tool.is_empty():
+			OS.execute(tool, ["546560", command[1]], [])
 
 
 func load_saved_game(save_name: String, slot := "") -> void:

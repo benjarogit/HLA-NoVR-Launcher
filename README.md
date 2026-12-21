@@ -85,7 +85,7 @@ The awesome background video was made by [Half Peeps](https://www.youtube.com/@H
 ## License
 This program is licensed under the [GPL](LICENSE).
 
-It also uses a custom version of [Steam Achievement Manager](https://github.com/gibbed/SteamAchievementManager), modified to give achievements from the command line.
+The community package does not include the modified Steam Achievement Manager. The menu works without it. For supported achievement events the launcher checks only for a matching program beside the launcher (Linux `SAM.Game`, Windows `SAM.Game.exe`). Keep the launcher in a trusted directory.
 
 ### The launcher reopens with an unfinished update
 
