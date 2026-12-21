@@ -10,6 +10,13 @@ Use `main` for verified community changes. New work stays on `codex/develop` unt
 
 **Loading saves** — In the custom menu, browsing another slot keeps your current campaign active. Choose a save to load it from that slot, even if several slots contain a save called `quick`. If you start loading while the main menu is waiting to appear, the menu stays hidden during loading.
 
+<details>
+<summary>A save is greyed out in the custom menu</summary>
+
+The menu disables names that it cannot safely pass to the game. The original save stays on disk. Keep a backup of the entire slot and try a copy with a simple name such as `chapter_4.sav`. Use a new name so that you keep your existing quicksave and autosaves.
+
+</details>
+
 The custom menu reads new messages from `console.log`. If the game replaces the log, the launcher checks the beginning and the last part it read so it can pick up menu messages from the new session. Keep the log in place while playing.
 
 If the operating system cannot open Steam, start Steam and choose **Play** again. The launcher stays open for another attempt. This message only covers an immediate failure to open the Steam link.

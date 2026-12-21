@@ -224,8 +224,17 @@ func save_path(relative: String) -> String:
 	return root + "SAVE/" + relative
 
 
+# A save name has to survive both the Lua string and the console argument parser.
+static func valid_save_name(value: String) -> bool:
+	return RegEx.create_from_string(r"\A[\p{L}\p{N}_-][\p{L}\p{M}\p{N}_ .()-]*\z").search(value) != null and not value.ends_with(" ") and not value.ends_with(".")
+
+
+static func valid_slot(value: String) -> bool:
+	return RegEx.create_from_string(r"\As[0-9]+\z").search(value) != null
+
+
 func retrieve_save_files(slot: String) -> void:
-	var dir := DirAccess.open(save_path(slot))
+	var dir := DirAccess.open(save_path(slot)) if valid_slot(slot) else null
 	for button: Button in vbox_load_game_slot_buttons.get_children():
 		button.queue_free()
 	if dir:
@@ -238,9 +247,14 @@ func retrieve_save_files(slot: String) -> void:
 					var save_name := file_name.trim_suffix(".sav")
 					button.text = save_name.capitalize()
 					vbox_load_game_slot_buttons.add_child(button)
-					button.pressed.connect(func():
-						load_saved_game(save_name, slot)
-					)
+					if valid_save_name(save_name):
+						button.pressed.connect(func():
+							load_saved_game(save_name, slot)
+						)
+					else:
+						button.disabled = true
+						button.tooltip_text = tr("UNSUPPORTED_SAVE_NAME")
+
 			file_name = dir.get_next()
 
 
@@ -271,6 +285,10 @@ func receive_menu_command(command: PackedStringArray) -> void:
 
 
 func load_saved_game(save_name: String, slot := "") -> void:
+	if not valid_save_name(save_name) or (not slot.is_empty() and not valid_slot(slot)):
+		return
+	if " " in save_name:
+		save_name = '\\"%s\\"' % save_name
 	# Match NoVR's F9 reset in one dispatch. Separate calls overwrite main_menu_exec.lua.
 	# Browsing a folder must not change the active campaign. Continue keeps its current slot.
 	var prefix := "" if slot.is_empty() else "save_set_subdirectory %s;" % slot

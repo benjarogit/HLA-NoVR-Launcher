@@ -10,6 +10,13 @@ Auf `main` liegen die geprüften Community-Änderungen. Neue Änderungen bleiben
 
 **Spielstände laden** — Wenn du im eigenen NoVR-Menü einen anderen Speicherplatz ansiehst, bleibt deine aktuelle Kampagne aktiv. Erst beim Laden wechselt das Spiel zum gewählten Platz, auch wenn mehrere Spielstände `quick` heißen. Wenn der Ladevorgang vor dem Einblenden des Hauptmenüs beginnt, bleibt das Menü beim Laden ausgeblendet.
 
+<details>
+<summary>Ein Spielstand ist im NoVR-Menü ausgegraut</summary>
+
+Das Menü deaktiviert Einträge, deren Namen es nicht sicher an das Spiel übergeben kann. Der ursprüngliche Spielstand bleibt erhalten. Sichere den gesamten Speicherplatz und versuche es mit einer Kopie unter einem einfachen Namen wie `kapitel_4.sav`. Verwende einen neuen Namen, damit dein Schnellspielstand und die automatischen Speicherstände erhalten bleiben.
+
+</details>
+
 Das eigene Menü liest neue Meldungen aus `console.log`. Wenn das Spiel die Datei ersetzt, erkennt der Launcher Änderungen am Anfang und am zuletzt gelesenen Abschnitt. So erfasst er auch die Menümeldungen der neuen Sitzung. Lass die Datei beim Spielen an ihrem Platz.
 
 Falls das Betriebssystem Steam nicht öffnen kann, starte Steam und wähle erneut **Spielen**. Der Launcher bleibt für einen weiteren Versuch geöffnet. Die Meldung betrifft nur das direkte Öffnen des Steam-Links.

@@ -27,6 +27,24 @@ func check() -> void:
 		assert(not changed)
 		DirAccess.remove_absolute(path)
 		DirAccess.remove_absolute(script)
+	# Inspect the actual launcher output, including Lua quoting and the selected slot.
+	var slot := base + "SAVE/s1/"
+	for name: String in ["Chapter 01 (copy)", "a;b"]:
+		var path := slot + name + ".sav"
+		FileAccess.open(path, FileAccess.WRITE).close()
+		menu.vbox_game_slot_buttons.get_child(1).pressed.emit()
+		await process_frame
+		assert(menu.vbox_load_game_slot_buttons.get_child_count() == 1)
+		var button: Button = menu.vbox_load_game_slot_buttons.get_child(0)
+		button.pressed.emit()
+		if name == "a;b":
+			assert(button.disabled and not FileAccess.file_exists(script))
+		else:
+			var actual := FileAccess.get_file_as_string(script)
+			assert(actual == 'SendToConsole("save_set_subdirectory s1;vr_enable_fake_vr 0;vr_enable_fake_vr 0;load \\"Chapter 01 (copy)\\"")', actual)
+			DirAccess.remove_absolute(script)
+		assert(FileAccess.file_exists(path))
+		DirAccess.remove_absolute(path)
 	menu.free()
 	launcher.free()
 	print("Slot checks passed")
