@@ -48,3 +48,44 @@ jobs:
           "$godot" --headless --export-release 'Windows Desktop' "$RUNNER_TEMP/HLA-NoVR-Launcher.exe"
           test -s "$RUNNER_TEMP/HLA-NoVR-Launcher-Linux"
           test -s "$RUNNER_TEMP/HLA-NoVR-Launcher.exe"
+  windows-fixtures:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and verify the Windows editor
+        shell: pwsh
+        run: |
+          $zip = "Godot_v4.4.1-stable_win64.exe.zip"
+          $archive = Join-Path $env:RUNNER_TEMP $zip
+          Invoke-WebRequest "https://github.com/godotengine/godot/releases/download/4.4.1-stable/$zip" -OutFile $archive
+          $expected = "266978b803f7532edc69bdd5d8c4fdced0ea97aef1224a8879616398a2559e135520e186add06b532aa92bdfeecf6ac024634024de4b3abd69f6c34e6d6d0563"
+          if ((Get-FileHash $archive -Algorithm SHA512).Hash -ne $expected) { throw "Editor checksum mismatch" }
+          Expand-Archive $archive -DestinationPath "$env:RUNNER_TEMP/godot"
+      - name: Exercise Windows install, recovery, controls and saved games
+        shell: pwsh
+        env:
+          NOVR_FIXTURE: '1'
+        run: |
+          $godot = "$env:RUNNER_TEMP/godot/Godot_v4.4.1-stable_win64_console.exe"
+          & $godot --headless --import
+          if ($LASTEXITCODE -ne 0) { throw "Editor import failed" }
+          $tests = [ordered]@{
+            check_install = "Fixture installation passed"
+            check_update = "Update handoff checks passed"
+            check_remap = "Input checks passed"
+            check_bindings = "Binding file checks passed"
+            check_save_paths = "Save path checks passed"
+            check_slot_load = "Slot checks passed"
+            check_options = "Launcher option checks passed"
+          }
+          foreach ($item in $tests.GetEnumerator()) {
+            $file = $item.Key + ".gd"
+            $output = & $godot --headless -debug --script $file --quit-after 240 2>&1
+            $code = $LASTEXITCODE
+            $output | Write-Output
+            $log = $output | Out-String
+            if ($code -ne 0 -or $log.Contains("SCRIPT ERROR") -or !$log.Contains($item.Value)) {
+              throw "Failed Windows fixture $file"
+            }
+          }
