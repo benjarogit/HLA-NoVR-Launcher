@@ -1,9 +1,13 @@
 extends SceneTree
 var captured := []
 func _init() -> void:
+	if not FileAccess.file_exists(OS.get_environment("NOVR_TEST_HELPER")):
+		push_error("Run tests/helper_calls.py with the Godot editor path")
+		quit(1)
+		return
 	var l := Launcher.new()
 	var menu := GameMenu.new()
-	l.launcher_helper_executable_name = "/bin/true"
+	l.launcher_helper_executable_name = OS.get_environment("NOVR_TEST_HELPER")
 	l.label_info = Label.new()
 	l.game_menu = menu
 	menu.launcher = l

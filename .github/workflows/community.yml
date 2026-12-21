@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Import and check the launcher
         run: |
-          set -eu
+          set -euo pipefail
           base=https://github.com/godotengine/godot/releases/download/4.4.1-stable
           zip=Godot_v4.4.1-stable_linux.x86_64.zip
           curl -fsSL "$base/$zip" -o "$RUNNER_TEMP/$zip"
@@ -23,14 +23,13 @@ jobs:
           "$godot" --headless --import
           "$godot" --headless --check-only --script launcher.gd
           "$godot" --headless --script check_fork.gd --quit-after 5 | grep 'Branch and archive checks passed'
-          "$godot" --headless --script check_remap.gd --quit-after 5 | grep "Input checks passed"
+          python3 tests/helper_calls.py "$godot"
           "$godot" --headless -debug --script check_bindings.gd --quit-after 6 | grep "Binding file checks passed"
           "$godot" --headless -debug --script check_log.gd --quit-after 30 | grep "Log reader checks passed"
           "$godot" --headless -debug --script check_menu_delay.gd --quit-after 300 | grep "Menu delay checks passed"
           "$godot" --headless -debug --script check_steam.gd --quit-after 90 | grep "Steam handoff checks passed"
           bash check_helper_exit.sh "$godot" | grep "Helper exit checks passed"
           "$godot" --headless -debug --script check_save_paths.gd --quit-after 10 | grep "Save path checks passed"
-          "$godot" --headless -debug --script check_slot_load.gd --quit-after 10 | grep "Slot checks passed"
           "$godot" --headless -debug --script check_workshop.gd --quit-after 10 | grep "Workshop command checks passed"
           "$godot" --headless -debug --script check_update.gd --quit-after 10 | grep "Update handoff checks passed"
           "$godot" --headless -debug --script check_options.gd --quit-after 10 | grep "Launcher option checks passed"
@@ -72,13 +71,13 @@ jobs:
           $godot = "$env:RUNNER_TEMP/godot/Godot_v4.4.1-stable_win64_console.exe"
           & $godot --headless --import
           if ($LASTEXITCODE -ne 0) { throw "Editor import failed" }
+          python tests/helper_calls.py "$godot"
+          if ($LASTEXITCODE -ne 0) { throw "Helper call checks failed" }
           $tests = [ordered]@{
             check_install = "Fixture installation passed"
             check_update = "Update handoff checks passed"
-            check_remap = "Input checks passed"
             check_bindings = "Binding file checks passed"
             check_save_paths = "Save path checks passed"
-            check_slot_load = "Slot checks passed"
             check_menu_delay = "Menu delay checks passed"
             check_log = "Log reader checks passed"
             check_steam = "Steam handoff checks passed"
@@ -90,7 +89,7 @@ jobs:
             $code = $LASTEXITCODE
             $output | Write-Output
             $log = $output | Out-String
-            if ($code -ne 0 -or $log.Contains("SCRIPT ERROR") -or !$log.Contains($item.Value)) {
+            if ($code -ne 0 -or $log.Contains("ERROR:") -or $log.Contains("SCRIPT ERROR") -or !$log.Contains($item.Value)) {
               throw "Failed Windows fixture $file"
             }
           }

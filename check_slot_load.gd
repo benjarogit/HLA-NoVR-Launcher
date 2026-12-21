@@ -4,9 +4,13 @@ func _init() -> void:
 	check.call_deferred()
 
 func check() -> void:
+	if not FileAccess.file_exists(OS.get_environment("NOVR_TEST_HELPER")):
+		push_error("Run tests/helper_calls.py with the Godot editor path")
+		quit(1)
+		return
 	var launcher := Launcher.new()
 	launcher.installation_path = "user://slot-test-%s" % OS.get_process_id()
-	launcher.launcher_helper_executable_name = "/bin/true"
+	launcher.launcher_helper_executable_name = OS.get_environment("NOVR_TEST_HELPER")
 	var base := launcher.installation_path + "/game/hlvr/"
 	var script := base + "scripts/vscripts/main_menu_exec.lua"
 	DirAccess.make_dir_recursive_absolute(script.get_base_dir())
