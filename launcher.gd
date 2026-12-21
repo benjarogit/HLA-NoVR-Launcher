@@ -26,6 +26,7 @@ class DownloadProgress:
 var launcher_progress := DownloadProgress.new()
 var mod_progress := DownloadProgress.new()
 
+const PENDING_INSTALL = "game/.novr-install-pending"
 const CONFIG_PATH = "user://config.ini"
 const GAME_MENU_PATH = "res://game_menu.tscn"
 const ICON_MUTE = preload("res://icons/mute.svg")
@@ -291,6 +292,14 @@ func _thread_install_mod() -> void:
 		if required.is_empty():
 			result = ERR_FILE_CORRUPT
 		else:
+			# The old version can remain readable after a partial overwrite.
+			# Keep a marker outside the archive allowlist until every write succeeds.
+			var pending := installation_path.path_join(PENDING_INSTALL)
+			result = DirAccess.make_dir_recursive_absolute(pending)
+			if result != OK:
+				reader.close()
+				_finish_install.call_deferred(result)
+				return
 			var paths := reader.get_files()
 			# Commit the version marker last so an interrupted update is retried.
 			var version := archive_root + "/game/hlvr/scripts/vscripts/version.lua"
@@ -321,6 +330,8 @@ func _thread_install_mod() -> void:
 				file.close()
 				if result != OK:
 					break
+			if result == OK:
+				result = DirAccess.remove_absolute(pending)
 		reader.close()
 	_finish_install.call_deferred(result)
 
@@ -472,7 +483,7 @@ func _on_button_play_pressed() -> void:
 	archive_root = "HLA-NoVR-" + requested_branch.replace("/", "-")
 	mod_use_default_game_menu = check_box_default_game_menu.button_pressed or mod_branch.text == "steam_deck" or not FileAccess.file_exists(launcher_helper_executable_name)
 
-	if OS.get_cmdline_args().has("-debug") and not check_box_force_mod_reinstall.button_pressed:
+	if OS.get_cmdline_args().has("-debug") and not check_box_force_mod_reinstall.button_pressed and not _install_pending():
 		mod_ready_to_play.emit()
 		return
 
@@ -485,11 +496,15 @@ func _on_button_play_pressed() -> void:
 		_install_error(error_string(error))
 
 
+func _install_pending() -> bool:
+	return DirAccess.dir_exists_absolute(installation_path.path_join(PENDING_INSTALL))
+
+
 func _read_local_mod_version() -> void:
 	# A version file can survive a partial install or manual removal.
 	mod_needs_install = true
 	local_version_content = ""
-	if check_box_force_mod_reinstall.button_pressed:
+	if check_box_force_mod_reinstall.button_pressed or _install_pending():
 		return
 	var game := installation_path.path_join("game")
 	for path in ["novr/pak01_dir.vpk", "hlvr/scripts/vscripts/novr.lua"]:

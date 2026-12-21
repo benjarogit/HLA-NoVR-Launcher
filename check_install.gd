@@ -47,7 +47,11 @@ func _init() -> void:
 	# Reject a missing or empty required file before touching any earlier entry.
 	var required := ["/game/hlvr/scripts/vscripts/version.lua", "/game/novr/pak01_dir.vpk", "/game/hlvr/scripts/vscripts/novr.lua"]
 	var paths := ["/game/hlvr/scripts/vscripts/bindings.lua", "/README.md", "/game/hlvr/SAVE/quick.sav"] + required
-	launcher.mod_ready_to_play.connect(func(): launcher.finished_attempt.emit())
+	var launches := [0]
+	launcher.mod_ready_to_play.connect(func():
+		launches[0] += 1
+		launcher.finished_attempt.emit()
+	)
 	for invalid in ["missing", required[0], required[1], required[2], ""]:
 		assert(packer.open("user://community-novr.zip") == OK)
 		for path in paths:
@@ -77,6 +81,36 @@ func _init() -> void:
 		assert(FileAccess.get_file_as_string(launcher.installation_path + "/game/novr/pak01_dir.vpk") == "fixture")
 		assert(not FileAccess.file_exists(launcher.installation_path + "/game/hlvr/SAVE/quick.sav"))
 		assert(not FileAccess.file_exists(launcher.installation_path + "/README.md"))
+	# A late corrupt entry leaves an old version beside newly written files.
+	# Offline launch must stay disabled until a complete retry succeeds.
+	var version: String = root + required[0]
+	var script_path: String = root + required[2]
+	var extra := "/game/hlvr/scripts/vscripts/test_extra.lua"
+	assert(launches[0] == 2)
+	launches[0] = 0
+	launcher.check_box_force_mod_reinstall = CheckBox.new()
+	for interrupted in [true, false]:
+		assert(packer.open("user://community-novr.zip") == OK)
+		for path in required + [extra]:
+			packer.start_file(prefix + path)
+			if not interrupted or path != extra:
+				packer.write_file("updated".to_utf8_buffer())
+			packer.close_file()
+		packer.close()
+		launcher.failed = false
+		assert(launcher.install_thread.start(launcher._thread_install_mod) == OK)
+		await launcher.finished_attempt
+		assert(launcher.failed == interrupted)
+		assert(FileAccess.get_file_as_string(script_path) == "updated")
+		assert(FileAccess.get_file_as_string(version) == ("fixture" if interrupted else "updated"))
+		assert(FileAccess.get_file_as_string(bindings) == "custom")
+		assert(launches[0] == (0 if interrupted else 1))
+		launcher.failed = false
+		launcher._on_http_request_mod_version_request_completed(HTTPRequest.RESULT_TIMEOUT, 0, [], PackedByteArray())
+		assert(launcher.failed == interrupted, "Offline launch accepted a partial update")
+		assert(launches[0] == (0 if interrupted else 2))
+	launcher.check_box_force_mod_reinstall.free()
+	print("Interrupted install recovery passed")
 	print("Fixture installation passed")
 	launcher.free.call_deferred()
 	quit()
