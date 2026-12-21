@@ -8,7 +8,7 @@ Der Godot-Launcher erkennt kleingeschriebene Proton-Spielstandordner, erhält ei
 
 Auf `main` liegen die geprüften Community-Änderungen. Neue Änderungen bleiben bis zur Prüfung auf `codex/develop`. Linux v20 ist ein separates Wrapper-Release. Der gemeinsame Windows-Test der drei Forks steht noch aus.
 
-**Spielstände laden** — Wenn du im eigenen NoVR-Menü einen anderen Speicherplatz ansiehst, bleibt deine aktuelle Kampagne aktiv. Erst beim Laden wechselt das Spiel zum gewählten Platz, auch wenn mehrere Spielstände `quick` heißen.
+**Spielstände laden** — Wenn du im eigenen NoVR-Menü einen anderen Speicherplatz ansiehst, bleibt deine aktuelle Kampagne aktiv. Erst beim Laden wechselt das Spiel zum gewählten Platz, auch wenn mehrere Spielstände `quick` heißen. Wenn der Ladevorgang vor dem Einblenden des Hauptmenüs beginnt, bleibt das Menü beim Laden ausgeblendet.
 
 Falls das Betriebssystem Steam nicht öffnen kann, starte Steam und wähle erneut **Spielen**. Der Launcher bleibt für einen weiteren Versuch geöffnet. Die Meldung betrifft nur das direkte Öffnen des Steam-Links.
 

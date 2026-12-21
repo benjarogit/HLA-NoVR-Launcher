@@ -26,6 +26,7 @@ jobs:
           "$godot" --headless --script check_remap.gd --quit-after 5 | grep "Input checks passed"
           "$godot" --headless -debug --script check_bindings.gd --quit-after 6 | grep "Binding file checks passed"
           "$godot" --headless -debug --script check_log.gd --quit-after 30 | grep "Log reader checks passed"
+          "$godot" --headless -debug --script check_menu_delay.gd --quit-after 300 | grep "Menu delay checks passed"
           "$godot" --headless -debug --script check_steam.gd --quit-after 90 | grep "Steam handoff checks passed"
           bash check_helper_exit.sh "$godot" | grep "Helper exit checks passed"
           "$godot" --headless -debug --script check_save_paths.gd --quit-after 10 | grep "Save path checks passed"
@@ -78,6 +79,7 @@ jobs:
             check_bindings = "Binding file checks passed"
             check_save_paths = "Save path checks passed"
             check_slot_load = "Slot checks passed"
+            check_menu_delay = "Menu delay checks passed"
             check_steam = "Steam handoff checks passed"
             check_options = "Launcher option checks passed"
           }

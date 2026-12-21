@@ -91,6 +91,7 @@ var light_sensitivity_mode := false
 var selected_chapter: int
 var selected_addon: int
 var pause_menu_mode := false
+var menu_generation := 0
 var addon_selected := false
 var log_position := 0
 
@@ -240,8 +241,13 @@ func retrieve_save_files(slot: String) -> void:
 
 func receive_menu_command(command: PackedStringArray) -> void:
 	if command[0] == "main_menu_mode":
+		menu_generation += 1
+		var pending := menu_generation
 		pause_menu_mode = false
 		await get_tree().create_timer(5.0).timeout
+		# A load or another menu request supersedes this delayed display.
+		if pending != menu_generation:
+			return
 		# TODO: Continue in main menu should load most recent save
 		button_continue.visible = false
 		content.visible = true
@@ -250,6 +256,7 @@ func receive_menu_command(command: PackedStringArray) -> void:
 		vbox_main_menu.visible = true
 		visible = true
 	elif command[0] == "hide":
+		menu_generation += 1
 		# Pause Menu Mode
 		pause_menu_mode = true
 		button_continue.visible = true

@@ -8,7 +8,7 @@ The Godot launcher finds lowercase Proton save folders, preserves custom key bin
 
 Use `main` for verified community changes. New work stays on `codex/develop` until checked. Linux v20 is a separate wrapper release. Windows testing of the combined fork is pending.
 
-**Loading saves** — In the custom menu, browsing another slot keeps your current campaign active. Choose a save to load it from that slot, even if several slots contain a save called `quick`.
+**Loading saves** — In the custom menu, browsing another slot keeps your current campaign active. Choose a save to load it from that slot, even if several slots contain a save called `quick`. If you start loading while the main menu is waiting to appear, the menu stays hidden during loading.
 
 If the operating system cannot open Steam, start Steam and choose **Play** again. The launcher stays open for another attempt. This message only covers an immediate failure to open the Steam link.
 
